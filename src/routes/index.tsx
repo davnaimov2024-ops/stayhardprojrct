@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity,
+  AlertTriangle,
   Ban,
   BarChart3,
   Brain,
@@ -22,6 +23,7 @@ import {
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { getRoast, type AppLanguage } from "@/lib/roast-mode";
 
 type Tab = "dashboard" | "apps" | "stats" | "settings";
 type AppRule = { id: number; name: string; mark: string; enabled: boolean; limit: number };
@@ -87,6 +89,11 @@ function StayHardApp() {
   const [intervention, setIntervention] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(15 * 60);
   const [breathing, setBreathing] = useState(false);
+  const [roastMode, setRoastMode] = useState(true);
+  const [language, setLanguage] = useState<AppLanguage>("en");
+  const [roastOpen, setRoastOpen] = useState(false);
+  const [roastIndex, setRoastIndex] = useState(0);
+  const [roastReason, setRoastReason] = useState<"settings" | "limit" | "preview">("preview");
 
   useEffect(() => {
     if (!intervention || secondsLeft <= 0) return;
@@ -98,6 +105,21 @@ function StayHardApp() {
     setSecondsLeft(15 * 60);
     setBreathing(false);
     setIntervention(true);
+  };
+
+  const showRoast = (reason: "settings" | "limit" | "preview") => {
+    if (!roastMode && reason !== "preview") return;
+    setRoastReason(reason);
+    setRoastIndex((current) => current + 1);
+    setRoastOpen(true);
+  };
+
+  const selectTab = (nextTab: Tab) => {
+    if (nextTab === "settings" && tab !== "settings" && lockdown && roastMode) {
+      showRoast("settings");
+      return;
+    }
+    setTab(nextTab);
   };
 
   const addApp = () => {
@@ -169,7 +191,7 @@ function StayHardApp() {
                       <Toggle checked={app.enabled} onChange={() => setApps((current) => current.map((item) => item.id === app.id ? { ...item, enabled: !item.enabled } : item))} label={`Toggle ${app.name}`} />
                     </div>
                     <div className="flex items-center justify-between text-[10px] font-bold uppercase"><span className="text-muted-foreground">Daily hard limit</span><span className="text-primary">{app.limit === 60 ? "1 hour" : `${app.limit} min`}</span></div>
-                    <input aria-label={`${app.name} daily limit`} type="range" min="15" max="60" step="15" value={app.limit} onChange={(event) => setApps((current) => current.map((item) => item.id === app.id ? { ...item, limit: Number(event.target.value) } : item))} className="mt-3 h-1.5 w-full cursor-pointer accent-[var(--primary)]" />
+                    <input aria-label={`${app.name} daily limit`} type="range" min="15" max="60" step="15" value={app.limit} onChange={(event) => { const nextLimit = Number(event.target.value); if (nextLimit > app.limit) showRoast("limit"); setApps((current) => current.map((item) => item.id === app.id ? { ...item, limit: nextLimit } : item)); }} className="mt-3 h-1.5 w-full cursor-pointer accent-[var(--primary)]" />
                     <div className="mt-2 flex justify-between text-[9px] font-bold text-muted-foreground"><span>15M</span><span>30M</span><span>45M</span><span>1H MAX</span></div>
                   </article>
                 ))}
@@ -204,6 +226,20 @@ function StayHardApp() {
           {tab === "settings" && (
             <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
               <SectionTitle kicker="configure discipline" title="Settings" />
+              <section className={cn("mb-5 border p-4 transition-colors", roastMode ? "border-primary bg-primary/5 red-glow" : "border-border bg-card")}>
+                <div className="flex items-center gap-3">
+                  <div className={cn("grid size-11 place-items-center border", roastMode ? "border-primary text-primary" : "border-border text-muted-foreground")}><AlertTriangle className="size-5" /></div>
+                  <div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase text-muted-foreground">Psychological defense</p><p className="text-sm font-extrabold uppercase">Roast Mode: <span className={roastMode ? "text-primary" : "text-muted-foreground"}>{roastMode ? "Armed" : "Off"}</span></p></div>
+                  <Toggle checked={roastMode} onChange={() => setRoastMode((value) => !value)} label="Toggle Roast Mode" />
+                </div>
+                <p className="mt-4 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">Calls out weak impulses when you hit a limit or try to loosen your own rules.</p>
+                <div className="mt-4 flex gap-2">
+                  <div className="grid flex-1 grid-cols-2 border border-border p-1" aria-label="App language">
+                    {(["en", "ru"] as const).map((code) => <Button key={code} onClick={() => setLanguage(code)} variant="ghost" className={cn("h-8 rounded-sm text-[10px]", language === code && "bg-primary text-primary-foreground hover:bg-primary/90")}>{code === "en" ? "English" : "Русский"}</Button>)}
+                  </div>
+                  <Button onClick={() => showRoast("preview")} variant="outline" className="h-10 border-primary text-primary">Preview</Button>
+                </div>
+              </section>
               <div className="divide-y divide-border border-y border-border">
                 {[{ icon: LockKeyhole, title: "Lockout duration", value: "15 minutes" }, { icon: Target, title: "Daily reclaim goal", value: "2h 30m" }, { icon: Activity, title: "Intervention intensity", value: "Hard" }].map(({ icon: Icon, title, value }) => <button key={title} className="flex w-full items-center gap-4 py-5 text-left"><Icon className="size-5 text-primary" /><span className="flex-1 text-sm font-bold">{title}</span><span className="text-xs text-muted-foreground">{value}</span><ChevronRight className="size-4 text-muted-foreground" /></button>)}
               </div>
@@ -213,7 +249,7 @@ function StayHardApp() {
         </main>
 
         <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto grid h-[76px] max-w-md grid-cols-4 border-t border-border bg-background/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
-          {navItems.map(({ id, label, icon: Icon }) => <Button key={id} onClick={() => setTab(id)} variant="ghost" className={cn("h-full flex-col gap-1 rounded-none px-1 text-[9px]", tab === id ? "text-primary" : "text-muted-foreground")}><Icon className="size-5" strokeWidth={tab === id ? 2.5 : 2} /><span>{label}</span></Button>)}
+          {navItems.map(({ id, label, icon: Icon }) => <Button key={id} onClick={() => selectTab(id)} variant="ghost" className={cn("h-full flex-col gap-1 rounded-none px-1 text-[9px]", tab === id ? "text-primary" : "text-muted-foreground")}><Icon className="size-5" strokeWidth={tab === id ? 2.5 : 2} /><span>{label}</span></Button>)}
         </nav>
       </div>
 
@@ -225,6 +261,7 @@ function StayHardApp() {
               <LockKeyhole className="mb-7 size-10 text-primary" />
               <h2 className="font-display text-[clamp(4rem,20vw,7rem)] uppercase leading-[0.82]">Time is up.<br /><span className="text-primary">Stay hard.</span></h2>
               <p className="mt-8 max-w-sm text-base font-semibold leading-7 text-muted-foreground">You’ve been forcefully ejected from TikTok. Go do something that matters.</p>
+              {roastMode && <div className="mt-6 border-l-2 border-primary bg-primary/10 p-4"><div className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase text-primary"><Flame className="size-4" /> Roast Mode</div><p className="text-sm font-bold leading-6">“{getRoast(language, roastIndex)}”</p></div>}
               <div className="my-10 border-y border-border py-6">
                 <p className="mb-2 text-[10px] font-extrabold uppercase text-muted-foreground">Re-entry locked for</p>
                 <div className="font-display text-6xl tabular-nums">{String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:{String(secondsLeft % 60).padStart(2, "0")}</div>
@@ -233,6 +270,20 @@ function StayHardApp() {
               <Button onClick={() => setIntervention(false)} variant="ghost" className="mt-3 w-full text-muted-foreground">Close preview</Button>
             </div>
             <div className="flex items-center justify-center gap-2 text-[9px] font-bold uppercase text-muted-foreground"><Smartphone className="size-3" /> Device access restricted</div>
+          </div>
+        </div>
+      )}
+
+      {roastOpen && (
+        <div role="alertdialog" aria-modal="true" aria-label="Roast Mode reality check" className="fixed inset-0 z-[60] grid place-items-center bg-background/90 p-5 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="red-glow w-full max-w-sm border border-primary bg-background p-5">
+            <div className="mb-6 flex items-center justify-between border-b border-primary pb-4 text-[10px] font-extrabold uppercase text-primary"><span className="flex items-center gap-2"><Flame className="size-4 fill-current" /> Roast Mode</span><span>Reality check</span></div>
+            <AlertTriangle className="mb-5 size-9 text-primary" />
+            <p className="font-display text-4xl uppercase leading-none">{language === "en" ? "Caught you slipping." : "Попался."}</p>
+            <p className="mt-5 text-base font-bold leading-7">“{getRoast(language, roastIndex)}”</p>
+            <p className="mt-4 text-[10px] font-bold uppercase text-muted-foreground">{roastReason === "settings" ? (language === "en" ? "You tried to escape through settings." : "Ты попытался сбежать через настройки.") : roastReason === "limit" ? (language === "en" ? "You tried to move the line." : "Ты попытался сдвинуть границу.") : (language === "en" ? "Preview protocol." : "Предпросмотр протокола.")}</p>
+            <Button onClick={() => setRoastOpen(false)} className="mt-7 h-12 w-full"><Shield className="size-4" /> {language === "en" ? "I stay in control" : "Я держу контроль"}</Button>
+            {roastReason === "settings" && <Button onClick={() => { setRoastOpen(false); setTab("settings"); }} variant="ghost" className="mt-2 w-full text-muted-foreground">{language === "en" ? "Open settings anyway" : "Всё равно открыть настройки"}</Button>}
           </div>
         </div>
       )}

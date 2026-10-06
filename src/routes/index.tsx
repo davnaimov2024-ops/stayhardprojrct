@@ -97,6 +97,16 @@ function StayHardApp() {
   const [roastTrigger, setRoastTrigger] = useState<RoastTrigger | null>(null);
   const [openSettingsAfterRoast, setOpenSettingsAfterRoast] = useState(false);
 
+  // Стейт стриков с сохранением в localStorage
+  const [streak, setStreak] = useState(() => {
+    const saved = localStorage.getItem('stayhard_streak');
+    return saved ? parseInt(saved, 10) : 8;
+  });
+
+  useEffect(() => {
+    localStorage.setItem('stayhard_streak', streak.toString());
+  }, [streak]);
+
   useEffect(() => {
     if (!intervention || secondsLeft <= 0) return;
     const timer = window.setInterval(() => setSecondsLeft((current) => Math.max(0, current - 1)), 1000);
@@ -152,12 +162,12 @@ function StayHardApp() {
 
   return (
     <div className="hard-grid min-h-screen bg-background text-foreground relative">
-      {/* 1. Показываем видео-интро при первом старте */}
+      {/* 1. Интро заставка */}
       {showSplash && (
         <SplashIntro onFinish={() => setShowSplash(false)} />
       )}
 
-      {/* 2. Основной интерфейс приложения с плавной анимацией появления */}
+      {/* 2. Основной интерфейс */}
       <div className={`mx-auto min-h-screen w-full max-w-md border-x border-border/60 bg-background/95 pb-28 transition-opacity duration-700 ${showSplash ? 'opacity-0' : 'opacity-100'}`}>
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-background/95 px-5 backdrop-blur-lg">
           <button className="flex items-center gap-2" onClick={() => setTab("dashboard")} aria-label="Go to dashboard">
@@ -165,7 +175,7 @@ function StayHardApp() {
             <span className="font-display text-2xl uppercase">Stay<span className="text-primary">Hard</span></span>
           </button>
           <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase text-muted-foreground">
-            <span className="hard-pulse size-2 rounded-full bg-primary" /> Day 08
+            <span className="hard-pulse size-2 rounded-full bg-primary" /> Day {String(streak).padStart(2, "0")}
           </div>
         </header>
 
@@ -173,7 +183,7 @@ function StayHardApp() {
           {tab === "dashboard" && (
             <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
               <div className="relative overflow-hidden border border-primary bg-primary/10 p-5 red-glow">
-                <div className="absolute right-3 top-3 font-display text-6xl text-primary/10">08</div>
+                <div className="absolute right-3 top-3 font-display text-6xl text-primary/10">{String(streak).padStart(2, "0")}</div>
                 <div className="mb-5 flex items-center gap-2 text-[10px] font-extrabold uppercase text-primary"><Flame className="size-4" /> Today’s order</div>
                 <p className="max-w-[285px] font-display text-[2.45rem] uppercase leading-[0.95]">Stay hard. Don’t let the feed consume your life.</p>
               </div>
@@ -236,7 +246,7 @@ function StayHardApp() {
             <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
               <SectionTitle kicker="proof over promises" title="Your stats" />
               <div className="grid grid-cols-2 gap-3">
-                {[{ icon: Clock3, value: "12H 20M", label: "Total reclaimed" }, { icon: Flame, value: "08", label: "Day streak" }, { icon: Ban, value: "47", label: "Blocks enforced" }, { icon: Gauge, value: "-38%", label: "Screen time" }].map(({ icon: Icon, value, label }) => (
+                {[{ icon: Clock3, value: "12H 20M", label: "Total reclaimed" }, { icon: Flame, value: String(streak).padStart(2, "0"), label: "Day streak" }, { icon: Ban, value: "47", label: "Blocks enforced" }, { icon: Gauge, value: "-38%", label: "Screen time" }].map(({ icon: Icon, value, label }) => (
                   <div key={label} className="border border-border bg-card p-4"><Icon className="mb-5 size-5 text-primary" /><strong className="block font-display text-4xl">{value}</strong><span className="text-[10px] font-bold uppercase text-muted-foreground">{label}</span></div>
                 ))}
               </div>

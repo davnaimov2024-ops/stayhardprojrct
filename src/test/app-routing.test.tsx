@@ -3,7 +3,7 @@ import { createRouter, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
-import { getRoast } from "@/lib/roast-mode";
+import { getRoastCopy, roastTriggers } from "@/lib/roast-mode";
 
 // Match routes without running loaders or rendering: loaders may need a server or
 // network the test run lacks, and jsdom never loads the stylesheets React waits on.
@@ -18,15 +18,31 @@ describe("App routing", () => {
 });
 
 describe("Roast Mode", () => {
-  it("serves the requested English reality-check", () => {
-    expect(getRoast("en", 0)).toBe(
-      "Already breaking? Are you really that weak, or do you enjoy wasting your potential?",
-    );
+  it("serves the exact English reality-check", () => {
+    expect(getRoastCopy("en")).toEqual({
+      title: "Already breaking? Are you really that weak?",
+      subtitle: "Fingers itching to scroll? Your phone owns you right now.",
+      button: "Accept the Truth & Lock In",
+      triggerLabel: {
+        LIMIT_EXCEEDED: "Daily limit exceeded",
+        TAMPER_ATTEMPT: "Tamper attempt blocked",
+      },
+    });
   });
 
-  it("serves the requested Russian reality-check", () => {
-    expect(getRoast("ru", 1)).toBe(
-      "Пальцы зачесались полистать ленту? Телефон управляет тобой, а не ты им.",
-    );
+  it("serves the exact Russian reality-check", () => {
+    expect(getRoastCopy("ru")).toEqual({
+      title: "Сдался так быстро? Ты реально настолько слабый?",
+      subtitle: "Пальцы зачесались полистать ленту? Телефон управляет тобой, а не ты им.",
+      button: "Принять правду и заблокировать",
+      triggerLabel: {
+        LIMIT_EXCEEDED: "Дневной лимит исчерпан",
+        TAMPER_ATTEMPT: "Попытка вмешательства заблокирована",
+      },
+    });
+  });
+
+  it("supports only the two strict trigger scenarios", () => {
+    expect(roastTriggers).toEqual(["LIMIT_EXCEEDED", "TAMPER_ATTEMPT"]);
   });
 });

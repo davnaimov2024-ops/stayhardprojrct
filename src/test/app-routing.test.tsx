@@ -3,6 +3,7 @@ import { createRouter, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
+import { uiCopy } from "@/lib/i18n";
 import { getRoastCopy, roastTriggers } from "@/lib/roast-mode";
 
 // Match routes without running loaders or rendering: loaders may need a server or
@@ -23,6 +24,9 @@ describe("Roast Mode", () => {
       title: "Already breaking? Are you really that weak?",
       subtitle: "Fingers itching to scroll? Your phone owns you right now.",
       button: "Accept the Truth & Lock In",
+      escape: "Be a Weakling (Disable Protection)",
+      shameTitle: "Surrender logged.",
+      shameBody: "Protection disabled. The feed won this round.",
       triggerLabel: {
         LIMIT_EXCEEDED: "Daily limit exceeded",
         TAMPER_ATTEMPT: "Tamper attempt blocked",
@@ -35,6 +39,9 @@ describe("Roast Mode", () => {
       title: "Сдался так быстро? Ты реально настолько слабый?",
       subtitle: "Пальцы зачесались полистать ленту? Телефон управляет тобой, а не ты им.",
       button: "Принять правду и заблокировать",
+      escape: "Быть слабаком (Отключить контроль)",
+      shameTitle: "Капитуляция записана.",
+      shameBody: "Защита отключена. Лента победила в этом раунде.",
       triggerLabel: {
         LIMIT_EXCEEDED: "Дневной лимит исчерпан",
         TAMPER_ATTEMPT: "Попытка вмешательства заблокирована",
@@ -44,5 +51,14 @@ describe("Roast Mode", () => {
 
   it("supports only the two strict trigger scenarios", () => {
     expect(roastTriggers).toEqual(["LIMIT_EXCEEDED", "TAMPER_ATTEMPT"]);
+  });
+});
+
+describe("Localization", () => {
+  it("has the same UI keys in Russian as in English", () => {
+    expect(Object.keys(uiCopy.ru).sort()).toEqual(Object.keys(uiCopy.en).sort());
+  });
+  it("translates the settings tab label to Russian", () => {
+    expect(uiCopy.ru.navSettings).toBe("Настройки");
   });
 });

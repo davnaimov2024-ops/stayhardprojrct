@@ -12,7 +12,6 @@ export default function SplashIntro({ onComplete }) {
         onEnded={onComplete}
       />
 
-      {/* Кнопка пропуска в углу, чтобы не ждать конца */}
       {onComplete && (
         <button
           onClick={onComplete}

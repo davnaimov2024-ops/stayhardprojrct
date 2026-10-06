@@ -10,7 +10,7 @@ export default function SplashIntro({ onComplete, onFinish }) {
     setTimeout(() => {
       if (onComplete) onComplete();
       if (onFinish) onFinish();
-    }, 500); // Время анимации исчезновения
+    }, 500);
   };
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function SplashIntro({ onComplete, onFinish }) {
           handleDone();
           return 100;
         }
-        return prev + 2; // Медленнее шагаем, чтобы анимация была плавной и заметной (~2 секунды)
+        return prev + 2;
       });
     }, 40);
 
@@ -32,9 +32,16 @@ export default function SplashIntro({ onComplete, onFinish }) {
     <div className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-black text-white font-mono select-none transition-opacity duration-500 ${isExiting ? 'opacity-0' : 'opacity-100'}`}>
       <div className="relative z-10 flex flex-col items-center max-w-sm w-full px-6 text-center">
         
-        {/* Логотип с пульсацией */}
-        <div className="w-16 h-16 mb-6 rounded-2xl bg-red-600/20 border border-red-500/50 flex items-center justify-center text-red-500 shadow-[0_0_30px_rgba(239,68,68,0.5)] animate-bounce">
-          <Flame className="size-8 fill-current text-primary" />
+        {/* Анимированный логотип с пульсирующим огненным свечением */}
+        <div className="relative w-20 h-20 mb-6 flex items-center justify-center">
+          {/* Фоновые расходящиеся волны свечения */}
+          <div className="absolute inset-0 rounded-2xl bg-red-600/30 animate-ping opacity-75" />
+          <div className="absolute inset-0 rounded-2xl bg-red-500/20 blur-xl animate-pulse" />
+          
+          {/* Сама иконка логотипа */}
+          <div className="relative z-10 w-16 h-16 rounded-2xl bg-zinc-950 border-2 border-red-500 flex items-center justify-center text-red-500 shadow-[0_0_30px_rgba(239,68,68,0.7)]">
+            <Flame className="size-9 fill-red-600 text-red-500 animate-pulse" />
+          </div>
         </div>
 
         {/* Заголовок */}
@@ -45,7 +52,7 @@ export default function SplashIntro({ onComplete, onFinish }) {
           SYSTEM_BOOT // NO EXCUSES
         </p>
 
-        {/* Плавная шкала загрузки */}
+        {/* Шкала загрузки */}
         <div className="w-full bg-zinc-900 border border-zinc-800 rounded p-1 mb-4">
           <div 
             className="h-2 bg-red-600 rounded transition-all duration-75 shadow-[0_0_15px_rgba(239,68,68,0.7)]"

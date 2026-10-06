@@ -21,7 +21,7 @@ export default function SplashIntro({ onFinish }) {
     >
       <video
         ref={videoRef}
-       src="/intro.mp4" // Укажи путь к своему скачанному видеофайлу в проекте
+       src="/Fist_breaking_metal_chains_20261006175112.mp4" // Укажи путь к своему скачанному видеофайлу в проекте
         autoPlay
         muted
         playsInline

@@ -20,7 +20,7 @@ import {
   Wind,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { RoastOverlay } from "@/components/roast-overlay";
 import { cn } from "@/lib/utils";
@@ -92,6 +92,8 @@ function StayHardApp() {
   const [roastTrigger, setRoastTrigger] = useState<RoastTrigger | null>(null);
   const [openSettingsAfterRoast, setOpenSettingsAfterRoast] = useState(false);
 
+  const videoRef = useRef<HTMLVideoElement>(null);
+
   const [streak, setStreak] = useState(() => {
     const saved = localStorage.getItem('stayhard_streak');
     return saved ? parseInt(saved, 10) : 8;
@@ -101,13 +103,16 @@ function StayHardApp() {
     localStorage.setItem('stayhard_streak', streak.toString());
   }, [streak]);
 
-  // Автоскрытие сплеш-экрана через 3 секунды
+  // Автоплей видео при монтировании заставки
   useEffect(() => {
-    if (!showSplash) return;
-    const timer = setTimeout(() => {
-      setShowSplash(false);
-    }, 3000);
-    return () => clearTimeout(timer);
+    if (!showSplash || !videoRef.current) return;
+    videoRef.current.play().catch(() => {
+      // Фолбек, если браузер блокирует автоплей
+      if (videoRef.current) {
+        videoRef.current.muted = true;
+        videoRef.current.play().catch(() => setShowSplash(false));
+      }
+    });
   }, [showSplash]);
 
   useEffect(() => {
@@ -166,28 +171,24 @@ function StayHardApp() {
   return (
     <div className="hard-grid min-h-screen bg-background text-foreground relative">
       
-      {/* СПЛЕШ-ЭКРАН */}
+      {/* ВИДЕО-ИНТРО СПЛЕШ-ЭКРАН */}
       {showSplash && (
         <div 
           onClick={() => setShowSplash(false)}
-          className="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center cursor-pointer select-none animate-in fade-in duration-300"
+          className="fixed inset-0 z-50 bg-black flex items-center justify-center cursor-pointer overflow-hidden"
         >
-          <div className="flex flex-col items-center text-center px-4">
-            <div className="relative mb-6">
-              <div className="absolute inset-0 rounded-2xl bg-red-600 blur-2xl opacity-75 animate-ping" />
-              <div className="relative w-24 h-24 rounded-2xl bg-zinc-950 border-2 border-red-600 flex items-center justify-center text-red-500 shadow-[0_0_50px_rgba(239,68,68,0.9)] animate-pulse">
-                <Flame className="size-12 fill-red-600 text-red-500" />
-              </div>
-            </div>
-            <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-widest text-white mb-2">
-              STAY<span className="text-red-600">HARD</span>
-            </h1>
-            <p className="text-xs uppercase tracking-widest text-zinc-500 mb-6">
-              BREAK YOUR LIMITS // NO EXCUSES
-            </p>
-            <span className="text-[10px] text-red-500 uppercase tracking-widest border border-red-900/50 bg-red-950/30 px-3 py-1.5 rounded animate-pulse">
-              Кликни, чтобы войти в систему
-            </span>
+          <video
+            ref={videoRef}
+            src="http://googleusercontent.com/generated_video_content/8853988539462131159"
+            className="w-full h-full object-cover"
+            playsInline
+            muted
+            autoPlay
+            onEnded={() => setShowSplash(false)}
+            onError={() => setShowSplash(false)}
+          />
+          <div className="absolute bottom-6 right-6 text-[10px] font-mono text-zinc-500 uppercase tracking-widest pointer-events-none bg-black/50 px-3 py-1.5 rounded border border-zinc-800">
+            Кликни, чтобы пропустить &rarr;
           </div>
         </div>
       )}

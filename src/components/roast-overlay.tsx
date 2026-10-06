@@ -1,56 +1,70 @@
-import { AlertTriangle, Flame, LockKeyhole, Shield } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { getRoastCopy, type AppLanguage, type RoastTrigger } from "@/lib/roast-mode";
+import React, { useEffect, useState } from 'react';
+import { Flame } from 'lucide-react';
 
-type RoastOverlayProps = {
-  trigger: RoastTrigger;
-  language: AppLanguage;
-  onAcknowledge: () => void;
-  onSurrender: () => void;
-};
+export default function SplashIntro({ onComplete, onFinish }) {
+  const [progress, setProgress] = useState(0);
 
-export function RoastOverlay({ trigger, language, onAcknowledge, onSurrender }: RoastOverlayProps) {
-  const copy = getRoastCopy(language);
-  const TriggerIcon = trigger === "LIMIT_EXCEEDED" ? LockKeyhole : AlertTriangle;
+  const handleDone = () => {
+    if (onComplete) onComplete();
+    if (onFinish) onFinish();
+  };
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          handleDone();
+          return 100;
+        }
+        return prev + 5;
+      });
+    }, 50);
+
+    return () => clearInterval(interval);
+  }, []);
 
   return (
-    <div
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="roast-title"
-      aria-describedby="roast-subtitle"
-      className="hard-grid fixed inset-0 z-[70] flex min-h-dvh overflow-y-auto bg-background px-5 py-6 text-foreground animate-in fade-in duration-200"
-    >
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <div className="flex items-center justify-between border-b border-primary pb-4 text-[10px] font-extrabold uppercase text-primary">
-          <span className="flex items-center gap-2"><Flame className="size-4 fill-current" /> Roast Mode</span>
-          <span>Protocol 02</span>
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black text-white font-mono select-none">
+      <div className="relative z-10 flex flex-col items-center max-w-sm w-full px-6 text-center">
+        
+        {/* Наш фирменный логотип с пламенем */}
+        <div className="w-16 h-16 mb-6 rounded-2xl bg-red-600/20 border border-red-500/50 flex items-center justify-center text-red-500 shadow-[0_0_25px_rgba(239,68,68,0.4)] animate-pulse">
+          <Flame className="size-8 fill-current text-primary" />
         </div>
 
-        <div className="flex flex-1 flex-col justify-center py-10">
-          <div className="red-glow mb-8 grid size-16 place-items-center border border-primary bg-primary/10 text-primary">
-            <TriggerIcon className="size-8" strokeWidth={2.5} />
-          </div>
-          <p className="mb-4 text-[10px] font-extrabold uppercase text-primary">// {copy.triggerLabel[trigger]}</p>
-          <h2 id="roast-title" className="font-display text-[clamp(3.5rem,17vw,6.5rem)] uppercase leading-[0.86]">
-            {copy.title}
-          </h2>
-          <p id="roast-subtitle" className="mt-8 border-l-2 border-primary bg-primary/10 p-4 text-base font-bold leading-7">
-            {copy.subtitle}
-          </p>
+        {/* Заголовок */}
+        <h1 className="text-2xl font-black tracking-widest uppercase mb-1 text-white">
+          STAY HARD
+        </h1>
+        <p className="text-[11px] text-zinc-500 tracking-wider uppercase mb-8">
+          SYSTEM_BOOT // NO EXCUSES
+        </p>
+
+        {/* Шкала загрузки */}
+        <div className="w-full bg-zinc-900 border border-zinc-800 rounded p-1 mb-4">
+          <div 
+            className="h-2 bg-red-600 rounded transition-all duration-75 shadow-[0_0_10px_rgba(239,68,68,0.6)]"
+            style={{ width: `${progress}%` }}
+          />
         </div>
 
-        <Button onClick={onAcknowledge} className="red-glow min-h-14 w-full px-4 py-3">
-          <Shield className="size-5" />
-          <span className="whitespace-normal text-center">{copy.button}</span>
-        </Button>
-        <Button
-          onClick={onSurrender}
-          variant="ghost"
-          className="mt-6 min-h-11 w-full border border-dashed border-border px-4 py-2 text-[11px] font-semibold normal-case text-muted-foreground opacity-60 grayscale hover:bg-secondary hover:text-muted-foreground hover:opacity-80"
+        <div className="flex justify-between w-full text-[11px] text-zinc-400 mb-8">
+          <span>INITIALIZING</span>
+          <span className="text-red-500 font-bold">{progress}%</span>
+        </div>
+
+        {/* Кнопка пропуска */}
+        <button
+          onClick={handleDone}
+          className="w-full py-3 px-6 bg-red-600 hover:bg-red-500 text-white rounded font-bold uppercase tracking-widest text-xs transition-all shadow-[0_0_15px_rgba(239,68,68,0.4)] cursor-pointer active:scale-95"
         >
-          <span className="whitespace-normal text-center">{copy.escape}</span>
-        </Button>
+          Вломиться в систему &rarr;
+        </button>
+      </div>
+
+      <div className="absolute bottom-6 text-[10px] text-zinc-700 uppercase tracking-widest">
+        Discipline &gt; Motivation
       </div>
     </div>
   );

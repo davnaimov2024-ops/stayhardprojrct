@@ -1,38 +1,12 @@
-@import "tailwindcss";
-@import "tw-animate-css";
+<!-- LOVABLE:BEGIN -->
+> [!IMPORTANT]
+> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
+> published git history — force pushing, or rebasing/amending/squashing commits
+> that are already pushed — as it rewrites history on Lovable's side and the
+> user will likely lose their project history.
+>
+> Commits you push to the connected branch sync back to Lovable and show up in
+> the editor, so keep the branch in a working state.
+<!-- LOVABLE:END -->
 
-@theme {
-  --font-sans: "Manrope", sans-serif;
-  --font-display: "Bebas Neue", sans-serif;
-
-  --color-background: #0d0d0d;
-  --color-foreground: #fafafa;
-  --color-card: #141414;
-  --color-card-foreground: #fafafa;
-  --color-primary: #ef4444;
-  --color-primary-foreground: #fafafa;
-  --color-secondary: #222222;
-  --color-muted-foreground: #a3a3a3;
-  --color-border: #262626;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-in {
-  animation: fadeIn 0.4s ease-out forwards;
-}
-
-body {
-  background-color: #0d0d0d;
-  color: #fafafa;
-  font-family: var(--font-sans);
-}
+- Keep the app as a mobile-first single-page dashboard with local React state; persistence is intentionally out of scope until requested.

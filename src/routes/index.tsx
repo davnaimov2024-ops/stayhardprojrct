@@ -186,7 +186,7 @@ function StayHardApp() {
                     <div className={cn("grid size-11 place-items-center border", lockdown ? "border-primary text-primary" : "border-border text-muted-foreground")}><Shield className="size-5" /></div>
                     <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Protection mode</p><p className="text-sm font-extrabold uppercase">Hard Lockdown: <span className={lockdown ? "text-primary" : "text-muted-foreground"}>{lockdown ? "Active" : "Paused"}</span></p></div>
                   </div>
-                   <Toggle checked={lockdown} onChange={() => lockdown ? blockTamperAttempt() : setLockdown(true)} label="Toggle hard lockdown" />
+                   <Toggle checked={lockdown} onChange={() => lockdown && roastMode ? blockTamperAttempt() : setLockdown((value) => !value)} label="Toggle hard lockdown" />
                 </div>
               </section>
 
@@ -206,10 +206,10 @@ function StayHardApp() {
                     <div className="mb-5 flex items-center gap-3">
                       <div className="grid size-10 place-items-center border border-border bg-secondary font-display text-lg">{app.mark}</div>
                       <div className="min-w-0 flex-1"><h3 className="truncate text-sm font-extrabold">{app.name}</h3><p className="text-[10px] font-bold uppercase text-muted-foreground">{app.enabled ? "Monitored" : "Not blocked"}</p></div>
-                       <Toggle checked={app.enabled} onChange={() => app.enabled ? blockTamperAttempt() : setApps((current) => current.map((item) => item.id === app.id ? { ...item, enabled: true } : item))} label={`Toggle ${app.name}`} />
+                       <Toggle checked={app.enabled} onChange={() => app.enabled && roastMode ? blockTamperAttempt() : setApps((current) => current.map((item) => item.id === app.id ? { ...item, enabled: !item.enabled } : item))} label={`Toggle ${app.name}`} />
                     </div>
                     <div className="flex items-center justify-between text-[10px] font-bold uppercase"><span className="text-muted-foreground">Daily hard limit</span><span className="text-primary">{app.limit === 60 ? "1 hour" : `${app.limit} min`}</span></div>
-                     <input aria-label={`${app.name} daily limit`} type="range" min="15" max="60" step="15" value={app.limit} onChange={(event) => { const nextLimit = Number(event.target.value); if (nextLimit !== app.limit) { blockTamperAttempt(); return; } }} className="mt-3 h-1.5 w-full cursor-pointer accent-[var(--primary)]" />
+                     <input aria-label={`${app.name} daily limit`} type="range" min="15" max="60" step="15" value={app.limit} onChange={(event) => { const nextLimit = Number(event.target.value); if (roastMode) { blockTamperAttempt(); return; } setApps((current) => current.map((item) => item.id === app.id ? { ...item, limit: nextLimit } : item)); }} className="mt-3 h-1.5 w-full cursor-pointer accent-[var(--primary)]" />
                     <div className="mt-2 flex justify-between text-[9px] font-bold text-muted-foreground"><span>15M</span><span>30M</span><span>45M</span><span>1H MAX</span></div>
                   </article>
                 ))}

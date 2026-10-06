@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Keep the app as a mobile-first single-page dashboard with local React state; persistence is intentionally out of scope until requested.
+- Keep Roast Mode trigger types and localization in its domain module, with fullscreen presentation isolated in a reusable overlay component.

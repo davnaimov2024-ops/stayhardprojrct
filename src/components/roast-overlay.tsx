@@ -6,9 +6,10 @@ type RoastOverlayProps = {
   trigger: RoastTrigger;
   language: AppLanguage;
   onAcknowledge: () => void;
+  onSurrender: () => void;
 };
 
-export function RoastOverlay({ trigger, language, onAcknowledge }: RoastOverlayProps) {
+export function RoastOverlay({ trigger, language, onAcknowledge, onSurrender }: RoastOverlayProps) {
   const copy = getRoastCopy(language);
   const TriggerIcon = trigger === "LIMIT_EXCEEDED" ? LockKeyhole : AlertTriangle;
 
@@ -43,9 +44,13 @@ export function RoastOverlay({ trigger, language, onAcknowledge }: RoastOverlayP
           <Shield className="size-5" />
           <span className="whitespace-normal text-center">{copy.button}</span>
         </Button>
-        <p className="mt-4 text-center text-[9px] font-bold uppercase text-muted-foreground">
-          {trigger === "LIMIT_EXCEEDED" ? "Access remains locked" : "Protection remains active"}
-        </p>
+        <Button
+          onClick={onSurrender}
+          variant="ghost"
+          className="mt-6 min-h-11 w-full border border-dashed border-border px-4 py-2 text-[11px] font-semibold normal-case text-muted-foreground opacity-60 grayscale hover:bg-secondary hover:text-muted-foreground hover:opacity-80"
+        >
+          <span className="whitespace-normal text-center">{copy.escape}</span>
+        </Button>
       </div>
     </div>
   );

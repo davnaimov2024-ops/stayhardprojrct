@@ -1,28 +1,33 @@
 import React, { useEffect, useState } from 'react';
 
-export default function SplashIntro({ onComplete }) {
+export default function SplashIntro({ onComplete, onFinish }) {
   const [progress, setProgress] = useState(0);
+
+  const handleDone = () => {
+    if (onComplete) onComplete();
+    if (onFinish) onFinish();
+  };
 
   useEffect(() => {
     const interval = setInterval(() => {
       setProgress((prev) => {
         if (prev >= 100) {
           clearInterval(interval);
-          if (onComplete) onComplete();
+          handleDone();
           return 100;
         }
         return prev + 5;
       });
-    }, 60);
+    }, 50);
 
     return () => clearInterval(interval);
-  }, [onComplete]);
+  }, []);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black text-white font-mono select-none">
       <div className="relative z-10 flex flex-col items-center max-w-sm w-full px-6 text-center">
         
-        {/* Брутальный значок */}
+        {/* Значок */}
         <div className="w-14 h-14 mb-6 rounded-xl bg-red-600/20 border border-red-500 flex items-center justify-center text-red-500 font-bold text-xl shadow-[0_0_20px_rgba(239,68,68,0.4)]">
           ⚡
         </div>
@@ -49,14 +54,12 @@ export default function SplashIntro({ onComplete }) {
         </div>
 
         {/* Кнопка пропуска */}
-        {onComplete && (
-          <button
-            onClick={onComplete}
-            className="w-full py-3 px-6 bg-red-600 hover:bg-red-500 text-white rounded font-bold uppercase tracking-widest text-xs transition-all shadow-[0_0_15px_rgba(239,68,68,0.4)] cursor-pointer active:scale-95"
-          >
-            Вломиться в систему &rarr;
-          </button>
-        )}
+        <button
+          onClick={handleDone}
+          className="w-full py-3 px-6 bg-red-600 hover:bg-red-500 text-white rounded font-bold uppercase tracking-widest text-xs transition-all shadow-[0_0_15px_rgba(239,68,68,0.4)] cursor-pointer active:scale-95"
+        >
+          Вломиться в систему &rarr;
+        </button>
       </div>
 
       <div className="absolute bottom-6 text-[10px] text-zinc-700 uppercase tracking-widest">

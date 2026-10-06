@@ -254,48 +254,4 @@ function StayHardApp() {
           )}
         </main>
 
-        <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto grid h-[76px] max-w-md grid-cols-4 border-t border-border/80 bg-background/90 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
-          {navItems.map(({ id, label, icon: Icon }) => (
-            <Button key={id} onClick={() => selectTab(id)} variant="ghost" className={cn("h-full flex-col gap-1 rounded-none px-1 text-[9px] font-bold uppercase tracking-wider transition-all", tab === id ? "text-primary scale-105" : "text-muted-foreground hover:text-foreground")}>
-              <Icon className="size-5 transition-transform" strokeWidth={tab === id ? 2.75 : 2} />
-              <span>{label}</span>
-            </Button>
-          ))}
-        </nav>
-      </div>
-
-      {intervention && (
-        <div role="dialog" aria-modal="true" aria-label="Hard intervention" className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background/95 px-6 pb-10 pt-6 text-foreground backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300">
-          <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-            <div className="flex items-center justify-between border-b border-primary pb-4 text-[10px] font-extrabold uppercase tracking-widest text-primary shadow-[0_1px_0_0_rgba(239,68,68,0.3)]">
-              <span className="flex items-center gap-2"><Ban className="size-4 animate-pulse" /> Access terminated</span>
-              <span>Protocol 01</span>
-            </div>
-            <div className="flex flex-1 flex-col justify-center py-10">
-              <LockKeyhole className="mb-7 size-12 text-primary animate-bounce drop-shadow-[0_0_15px_rgba(239,68,68,0.5)]" />
-              <h2 className="font-display text-[clamp(3.5rem,18vw,6.5rem)] uppercase tracking-wide leading-[0.85]">Time is up.<br /><span className="text-primary drop-shadow-[0_0_20px_rgba(239,68,68,0.5)]">Stay hard.</span></h2>
-              <p className="mt-8 max-w-sm text-sm font-semibold leading-6 text-muted-foreground">You’ve been forcefully ejected from the feed. Go channel that energy into something real.</p>
-              
-              <div className="my-8 border-y border-border/80 py-6 bg-card/40 backdrop-blur-sm text-center">
-                <p className="mb-2 text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">Re-entry locked for</p>
-                <div className="font-display text-6xl tabular-nums tracking-widest text-primary drop-shadow-[0_0_10px_rgba(239,68,68,0.4)]">
-                  {String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:{String(secondsLeft % 60).padStart(2, "0")}
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <Button onClick={() => setBreathing((value) => !value)} className={cn("h-14 w-full font-extrabold uppercase tracking-wider text-xs transition-all shadow-md", breathing ? "bg-accent text-accent-foreground shadow-[0_0_20px_rgba(239,68,68,0.4)]" : "bg-primary text-primary-foreground hover:bg-primary/90")}>
-                  <Wind className={cn("size-5 mr-2", breathing && "animate-spin")} />
-                  {breathing ? "Breathe in. Hold. Release." : "Start focus breathing"}
-                </Button>
-                <Button onClick={() => setIntervention(false)} variant="outline" className="w-full h-12 border-border text-muted-foreground hover:text-foreground font-bold uppercase tracking-wider text-xs">
-                  Close preview
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+        <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto grid h-[76px] max-w-md grid-cols-4 border-t border-border/80 bg-background/90 px-2 pb

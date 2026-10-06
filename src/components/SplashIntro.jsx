@@ -6,16 +6,27 @@ export default function SplashIntro({ onComplete }) {
   const [isMuted, setIsMuted] = useState(true);
   const [hasInteracted, setHasInteracted] = useState(false);
 
-  // Пытаемся запустить видео при монтировании
   useEffect(() => {
     if (videoRef.current) {
       videoRef.current.play().catch((error) => {
-        console.log("Autoplay with sound prevented:", error);
+        console.log("Autoplay prevented:", error);
       });
     }
   }, []);
 
-  const handleToggleAudio = () => {
+  // Обработчик первого клика по любому месту экрана — включает звук и разгоняет видео
+  const handleScreenClick = () => {
+    if (!hasInteracted && videoRef.current) {
+      videoRef.current.muted = false;
+      setIsMuted(false);
+      setHasInteracted(true);
+      // Перезапускаем воспроизведение со звуком, если нужно
+      videoRef.current.play().catch(e => console.log(e));
+    }
+  };
+
+  const handleToggleAudio = (e) => {
+    e.stopPropagation(); // чтобы клик не уходил в экран
     if (videoRef.current) {
       videoRef.current.muted = !videoRef.current.muted;
       setIsMuted(videoRef.current.muted);
@@ -23,14 +34,11 @@ export default function SplashIntro({ onComplete }) {
     }
   };
 
-  const handleVideoEnd = () => {
-    if (onComplete) {
-      onComplete();
-    }
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black overflow-hidden">
+    <div 
+      onClick={handleScreenClick}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black overflow-hidden cursor-pointer"
+    >
       <video
         ref={videoRef}
         src="/intro.mp4"
@@ -38,19 +46,26 @@ export default function SplashIntro({ onComplete }) {
         autoPlay
         playsInline
         muted={isMuted}
-        onEnded={handleVideoEnd}
+        onEnded={onComplete}
       />
 
-      {/* Затемнение по краям для атмосферы */}
+      {/* Затемнение по краям */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none" />
 
-      {/* Верхняя панель управления: Звук и Пропуск */}
+      {/* Подсказка для пользователя при первом запуске */}
+      {isMuted && !hasInteracted && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className="px-6 py-3 bg-black/80 border border-red-500/50 rounded-xl backdrop-blur-md text-red-400 font-mono text-sm tracking-widest uppercase animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.3)]">
+            [ Кликни в любом месте, чтобы включить звук ]
+          </div>
+        </div>
+      )}
+
+      {/* Верхняя панель управления */}
       <div className="absolute top-6 right-6 z-10 flex items-center gap-3">
-        {/* Кнопка включения/выключения звука */}
         <button
           onClick={handleToggleAudio}
           className="flex items-center gap-2 px-3 py-2 bg-black/60 hover:bg-black/80 border border-zinc-700 hover:border-red-500/50 text-zinc-300 hover:text-white rounded-lg backdrop-blur-md transition-all text-xs uppercase tracking-wider font-mono shadow-lg"
-          title={isMuted ? "Включить звук" : "Выключить звук"}
         >
           {isMuted ? (
             <>
@@ -65,10 +80,12 @@ export default function SplashIntro({ onComplete }) {
           )}
         </button>
 
-        {/* Кнопка пропуска */}
         {onComplete && (
           <button
-            onClick={onComplete}
+            onClick={(e) => {
+              e.stopPropagation();
+              onComplete();
+            }}
             className="flex items-center gap-1.5 px-4 py-2 bg-black/60 hover:bg-black/80 border border-zinc-700 hover:border-zinc-500 text-zinc-400 hover:text-white rounded-lg backdrop-blur-md transition-all text-xs uppercase tracking-wider font-mono shadow-lg"
           >
             <span>Skip Intro</span>

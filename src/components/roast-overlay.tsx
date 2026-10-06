@@ -1,49 +1,41 @@
-import React, { useEffect, useState } from 'react';
-import { Flame } from 'lucide-react';
+import { AlertTriangle, ShieldAlert, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { AppLanguage, RoastTrigger } from "@/lib/roast-mode";
 
-export default function SplashIntro({ onComplete, onFinish }) {
-  const [isFading, setIsFading] = useState(false);
+interface RoastOverlayProps {
+  trigger: RoastTrigger;
+  language: AppLanguage;
+  onAcknowledge: () => void;
+  onSurrender: () => void;
+}
 
-  const finishIntro = () => {
-    setIsFading(true);
-    setTimeout(() => {
-      if (onComplete) onComplete();
-      if (onFinish) onFinish();
-    }, 400);
-  };
-
-  useEffect(() => {
-    // Автоматически закрываем заставку через 2.5 секунды
-    const timer = setTimeout(() => {
-      finishIntro();
-    }, 2500);
-
-    return () => clearTimeout(timer);
-  }, []);
-
+export function RoastOverlay({ trigger, language, onAcknowledge, onSurrender }: RoastOverlayProps) {
   return (
-    <div 
-      onClick={finishIntro}
-      className={`fixed inset-0 z-50 bg-black flex flex-col items-center justify-center cursor-pointer select-none transition-opacity duration-400 ${
-        isFading ? 'opacity-0' : 'opacity-100'
-      }`}
-    >
-      <div className="flex flex-col items-center text-center px-4">
-        {/* Анимация пульсации и взрыва свечения */}
-        <div className="relative mb-6">
-          <div className="absolute inset-0 rounded-full bg-red-600 blur-2xl opacity-75 animate-ping" />
-          <div className="relative w-24 h-24 rounded-2xl bg-zinc-950 border-2 border-red-600 flex items-center justify-center text-red-500 shadow-[0_0_50px_rgba(239,68,68,0.9)] animate-pulse">
-            <Flame className="size-12 fill-red-600 text-red-500" />
-          </div>
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 px-6 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="w-full max-w-md border border-primary bg-card p-6 text-foreground shadow-2xl red-glow">
+        <div className="mb-4 flex items-center justify-between text-[10px] font-extrabold uppercase text-primary">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="size-4" /> Protocol Alert
+          </span>
+          <span>{trigger}</span>
         </div>
 
-        {/* Название с жестким шрифтом */}
-        <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-widest text-white mb-2 animate-bounce">
-          STAY<span className="text-red-600">HARD</span>
-        </h1>
-        <p className="text-xs uppercase tracking-widest text-zinc-500">
-          BREAK YOUR LIMITS // NO EXCUSES
+        <h3 className="font-display text-3xl uppercase leading-none mb-3">
+          Nice try. <span className="text-primary">Stay hard.</span>
+        </h3>
+
+        <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
+          You are attempting to bypass your discipline settings. Remember why you started this journey. No excuses.
         </p>
+
+        <div className="flex flex-col gap-2">
+          <Button onClick={onAcknowledge} className="w-full h-12 bg-primary text-primary-foreground font-extrabold uppercase">
+            Accept & Return to Focus
+          </Button>
+          <Button onClick={onSurrender} variant="ghost" className="w-full text-muted-foreground hover:text-foreground text-xs uppercase">
+            Disable Lockdown (Give Up)
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -141,7 +141,7 @@ function StayHardApp() {
   };
 
   return (
-    <div className="hard-grid min-h-screen bg-background text-foreground relative selection:bg-primary selection:text-primary-foreground">
+    <div className="dark hard-grid min-h-screen bg-background text-foreground relative selection:bg-primary selection:text-primary-foreground">
       <div className="mx-auto min-h-screen w-full max-w-md border-x border-border/60 bg-background/95 pb-28 shadow-2xl">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border/80 bg-background/90 px-5 backdrop-blur-xl transition-all">
           <button

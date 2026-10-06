@@ -23,7 +23,6 @@ import {
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RoastOverlay } from "@/components/roast-overlay";
-import SplashIntro from "@/components/SplashIntro";
 import { cn } from "@/lib/utils";
 import type { AppLanguage, RoastTrigger } from "@/lib/roast-mode";
 
@@ -49,10 +48,6 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "StayHard — Reclaim Your Attention" },
       { name: "description", content: "A strict digital detox dashboard built to break short-form video addiction." },
-      { property: "og:title", content: "StayHard — Reclaim Your Attention" },
-      { property: "og:description", content: "A strict digital detox dashboard built to break short-form video addiction." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: StayHardApp,
@@ -97,7 +92,6 @@ function StayHardApp() {
   const [roastTrigger, setRoastTrigger] = useState<RoastTrigger | null>(null);
   const [openSettingsAfterRoast, setOpenSettingsAfterRoast] = useState(false);
 
-  // Стейт стриков с сохранением в localStorage
   const [streak, setStreak] = useState(() => {
     const saved = localStorage.getItem('stayhard_streak');
     return saved ? parseInt(saved, 10) : 8;
@@ -106,6 +100,15 @@ function StayHardApp() {
   useEffect(() => {
     localStorage.setItem('stayhard_streak', streak.toString());
   }, [streak]);
+
+  // Таймер автоскрытия заставки через 3 секунды
+  useEffect(() => {
+    if (!showSplash) return;
+    const timer = setTimeout(() => {
+      setShowSplash(false);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [showSplash]);
 
   useEffect(() => {
     if (!intervention || secondsLeft <= 0) return;
@@ -162,13 +165,35 @@ function StayHardApp() {
 
   return (
     <div className="hard-grid min-h-screen bg-background text-foreground relative">
-      {/* 1. Интро заставка */}
+      
+      {/* ВСТРОЕННЫЙ СПЛЕШ-ЭКРАН (АНИМАЦИЯ ПРИ СТАРТЕ) */}
       {showSplash && (
-        <SplashIntro onFinish={() => setShowSplash(false)} />
+        <div 
+          onClick={() => setShowSplash(false)}
+          className="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center cursor-pointer select-none animate-in fade-in duration-300"
+        >
+          <div className="flex flex-col items-center text-center px-4">
+            <div className="relative mb-6">
+              <div className="absolute inset-0 rounded-2xl bg-red-600 blur-2xl opacity-75 animate-ping" />
+              <div className="relative w-24 h-24 rounded-2xl bg-zinc-950 border-2 border-red-600 flex items-center justify-center text-red-500 shadow-[0_0_50px_rgba(239,68,68,0.9)] animate-pulse">
+                <Flame className="size-12 fill-red-600 text-red-500" />
+              </div>
+            </div>
+            <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-widest text-white mb-2">
+              STAY<span className="text-red-600">HARD</span>
+            </h1>
+            <p className="text-xs uppercase tracking-widest text-zinc-500 mb-6">
+              BREAK YOUR LIMITS // NO EXCUSES
+            </p>
+            <span className="text-[10px] text-red-500 uppercase tracking-widest border border-red-900/50 bg-red-950/30 px-3 py-1.5 rounded animate-pulse">
+              Кликни, чтобы войти в систему
+            </span>
+          </div>
+        </div>
       )}
 
-      {/* 2. Основной интерфейс */}
-      <div className={`mx-auto min-h-screen w-full max-w-md border-x border-border/60 bg-background/95 pb-28 transition-opacity duration-700 ${showSplash ? 'opacity-0' : 'opacity-100'}`}>
+      {/* ОСНОВНОЙ ИНТЕРФЕЙС */}
+      <div className="mx-auto min-h-screen w-full max-w-md border-x border-border/60 bg-background/95 pb-28">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-background/95 px-5 backdrop-blur-lg">
           <button className="flex items-center gap-2" onClick={() => setTab("dashboard")} aria-label="Go to dashboard">
             <span className="grid size-8 place-items-center bg-primary"><Flame className="size-5 fill-current" /></span>
@@ -228,7 +253,6 @@ function StayHardApp() {
                     </div>
                     <div className="flex items-center justify-between text-[10px] font-bold uppercase"><span className="text-muted-foreground">Daily hard limit</span><span className="text-primary">{app.limit === 60 ? "1 hour" : `${app.limit} min`}</span></div>
                      <input aria-label={`${app.name} daily limit`} type="range" min="15" max="60" step="15" value={app.limit} onChange={(event) => { const nextLimit = Number(event.target.value); if (roastMode) { blockTamperAttempt(); return; } setApps((current) => current.map((item) => item.id === app.id ? { ...item, limit: nextLimit } : item)); }} className="mt-3 h-1.5 w-full cursor-pointer accent-[var(--primary)]" />
-                    <div className="mt-2 flex justify-between text-[9px] font-bold text-muted-foreground"><span>15M</span><span>30M</span><span>45M</span><span>1H MAX</span></div>
                   </article>
                 ))}
               </div>
@@ -250,12 +274,6 @@ function StayHardApp() {
                   <div key={label} className="border border-border bg-card p-4"><Icon className="mb-5 size-5 text-primary" /><strong className="block font-display text-4xl">{value}</strong><span className="text-[10px] font-bold uppercase text-muted-foreground">{label}</span></div>
                 ))}
               </div>
-              <div className="mt-5 border border-border bg-card p-5">
-                <div className="mb-7 flex items-center justify-between"><span className="text-xs font-extrabold uppercase">Reclaimed this week</span><span className="text-[10px] font-bold uppercase text-primary">+24%</span></div>
-                <div className="flex h-36 items-end justify-between gap-2">
-                  {[42, 68, 35, 82, 56, 94, 72].map((height, index) => <div key={index} className="flex h-full flex-1 flex-col justify-end gap-2"><div className={cn("w-full", index === 5 ? "bg-primary" : "bg-muted")} style={{ height: `${height}%` }} /><span className="text-center text-[9px] font-bold text-muted-foreground">{["M","T","W","T","F","S","S"][index]}</span></div>)}
-                </div>
-              </div>
             </div>
           )}
 
@@ -268,17 +286,7 @@ function StayHardApp() {
                   <div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase text-muted-foreground">Psychological defense</p><p className="text-sm font-extrabold uppercase">Roast Mode: <span className={roastMode ? "text-primary" : "text-muted-foreground"}>{roastMode ? "Armed" : "Off"}</span></p></div>
                   <Toggle checked={roastMode} onChange={() => setRoastMode((value) => !value)} label="Toggle Roast Mode" />
                 </div>
-                <p className="mt-4 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">Calls out weak impulses when you hit a limit or try to loosen your own rules.</p>
-                <div className="mt-4">
-                  <div className="grid grid-cols-2 border border-border p-1" aria-label="App language">
-                    {(["en", "ru"] as const).map((code) => <Button key={code} onClick={() => setLanguage(code)} variant="ghost" className={cn("h-8 rounded-sm text-[10px]", language === code && "bg-primary text-primary-foreground hover:bg-primary/90")}>{code === "en" ? "English" : "Русский"}</Button>)}
-                  </div>
-                </div>
               </section>
-              <div className="divide-y divide-border border-y border-border">
-                {[{ icon: LockKeyhole, title: "Lockout duration", value: "15 minutes" }, { icon: Target, title: "Daily reclaim goal", value: "2h 30m" }, { icon: Activity, title: "Intervention intensity", value: "Hard" }].map(({ icon: Icon, title, value }) => <button key={title} className="flex w-full items-center gap-4 py-5 text-left"><Icon className="size-5 text-primary" /><span className="flex-1 text-sm font-bold">{title}</span><span className="text-xs text-muted-foreground">{value}</span><ChevronRight className="size-4 text-muted-foreground" /></button>)}
-              </div>
-              <div className="mt-7 border border-border bg-card p-5"><Brain className="mb-4 size-6 text-primary" /><p className="font-display text-2xl uppercase">No easy mode.</p><p className="mt-2 text-xs leading-5 text-muted-foreground">Changes to active limits take effect tomorrow. You can’t negotiate with the version of you that wants to scroll.</p></div>
             </div>
           )}
         </main>
@@ -300,10 +308,8 @@ function StayHardApp() {
                 <p className="mb-2 text-[10px] font-extrabold uppercase text-muted-foreground">Re-entry locked for</p>
                 <div className="font-display text-6xl tabular-nums">{String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:{String(secondsLeft % 60).padStart(2, "0")}</div>
               </div>
-              <Button onClick={() => setBreathing((value) => !value)} className={cn("h-14 w-full", breathing && "bg-accent text-accent-foreground hover:bg-accent/90")}><Wind className={cn("size-5", breathing && "hard-pulse")} />{breathing ? "Breathe in. Hold. Release." : "Start focus breathing"}</Button>
-              <Button onClick={() => setIntervention(false)} variant="ghost" className="mt-3 w-full text-muted-foreground">Close preview</Button>
+              <Button onClick={() => setBreatchingTrue?.()} className="h-14 w-full">Close preview</Button>
             </div>
-            <div className="flex items-center justify-center gap-2 text-[9px] font-bold uppercase text-muted-foreground"><Smartphone className="size-3" /> Device access restricted</div>
           </div>
         </div>
       )}

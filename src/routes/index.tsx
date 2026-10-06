@@ -101,7 +101,7 @@ function StayHardApp() {
     localStorage.setItem('stayhard_streak', streak.toString());
   }, [streak]);
 
-  // Таймер автоскрытия заставки через 3 секунды
+  // Автоскрытие сплеш-экрана через 3 секунды
   useEffect(() => {
     if (!showSplash) return;
     const timer = setTimeout(() => {
@@ -166,7 +166,7 @@ function StayHardApp() {
   return (
     <div className="hard-grid min-h-screen bg-background text-foreground relative">
       
-      {/* ВСТРОЕННЫЙ СПЛЕШ-ЭКРАН (АНИМАЦИЯ ПРИ СТАРТЕ) */}
+      {/* СПЛЕШ-ЭКРАН */}
       {showSplash && (
         <div 
           onClick={() => setShowSplash(false)}
@@ -308,7 +308,11 @@ function StayHardApp() {
                 <p className="mb-2 text-[10px] font-extrabold uppercase text-muted-foreground">Re-entry locked for</p>
                 <div className="font-display text-6xl tabular-nums">{String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:{String(secondsLeft % 60).padStart(2, "0")}</div>
               </div>
-              <Button onClick={() => setBreatchingTrue?.()} className="h-14 w-full">Close preview</Button>
+              <Button onClick={() => setBreathing((value) => !value)} className={cn("h-14 w-full mb-3", breathing && "bg-accent text-accent-foreground")}>
+                <Wind className={cn("size-5 mr-2", breathing && "hard-pulse")} />
+                {breathing ? "Breathe in. Hold. Release." : "Start focus breathing"}
+              </Button>
+              <Button onClick={() => setIntervention(false)} variant="ghost" className="w-full text-muted-foreground">Close preview</Button>
             </div>
           </div>
         </div>

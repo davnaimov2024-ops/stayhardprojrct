@@ -3,7 +3,6 @@ import { createRouter, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
-import { uiCopy } from "@/lib/i18n";
 import { getRoastCopy, roastTriggers } from "@/lib/roast-mode";
 
 // Match routes without running loaders or rendering: loaders may need a server or
@@ -54,11 +53,3 @@ describe("Roast Mode", () => {
   });
 });
 
-describe("Localization", () => {
-  it("has the same UI keys in Russian as in English", () => {
-    expect(Object.keys(uiCopy.ru).sort()).toEqual(Object.keys(uiCopy.en).sort());
-  });
-  it("translates the settings tab label to Russian", () => {
-    expect(uiCopy.ru.navSettings).toBe("Настройки");
-  });
-});

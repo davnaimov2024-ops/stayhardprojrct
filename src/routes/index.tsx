@@ -290,7 +290,7 @@ function StayHardApp() {
         </div>
       )}
 
-      {roastTrigger && <RoastOverlay trigger={roastTrigger} language={language} onAcknowledge={acknowledgeRoast} />}
+      {roastTrigger && <RoastOverlay trigger={roastTrigger} language={language} onAcknowledge={acknowledgeRoast} onSurrender={() => { setRoastTrigger(null); setOpenSettingsAfterRoast(false); setLockdown(false); setIntervention(false); }} />}
     </div>
   );
 }

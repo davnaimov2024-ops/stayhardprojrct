@@ -3,10 +3,14 @@ import { Flame } from 'lucide-react';
 
 export default function SplashIntro({ onComplete, onFinish }) {
   const [progress, setProgress] = useState(0);
+  const [isExiting, setIsExiting] = useState(false);
 
   const handleDone = () => {
-    if (onComplete) onComplete();
-    if (onFinish) onFinish();
+    setIsExiting(true);
+    setTimeout(() => {
+      if (onComplete) onComplete();
+      if (onFinish) onFinish();
+    }, 500); // Время анимации исчезновения
   };
 
   useEffect(() => {
@@ -17,19 +21,19 @@ export default function SplashIntro({ onComplete, onFinish }) {
           handleDone();
           return 100;
         }
-        return prev + 5;
+        return prev + 2; // Медленнее шагаем, чтобы анимация была плавной и заметной (~2 секунды)
       });
-    }, 50);
+    }, 40);
 
     return () => clearInterval(interval);
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black text-white font-mono select-none">
+    <div className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-black text-white font-mono select-none transition-opacity duration-500 ${isExiting ? 'opacity-0' : 'opacity-100'}`}>
       <div className="relative z-10 flex flex-col items-center max-w-sm w-full px-6 text-center">
         
-        {/* Наш фирменный логотип с пламенем */}
-        <div className="w-16 h-16 mb-6 rounded-2xl bg-red-600/20 border border-red-500/50 flex items-center justify-center text-red-500 shadow-[0_0_25px_rgba(239,68,68,0.4)] animate-pulse">
+        {/* Логотип с пульсацией */}
+        <div className="w-16 h-16 mb-6 rounded-2xl bg-red-600/20 border border-red-500/50 flex items-center justify-center text-red-500 shadow-[0_0_30px_rgba(239,68,68,0.5)] animate-bounce">
           <Flame className="size-8 fill-current text-primary" />
         </div>
 
@@ -41,10 +45,10 @@ export default function SplashIntro({ onComplete, onFinish }) {
           SYSTEM_BOOT // NO EXCUSES
         </p>
 
-        {/* Шкала загрузки */}
+        {/* Плавная шкала загрузки */}
         <div className="w-full bg-zinc-900 border border-zinc-800 rounded p-1 mb-4">
           <div 
-            className="h-2 bg-red-600 rounded transition-all duration-75 shadow-[0_0_10px_rgba(239,68,68,0.6)]"
+            className="h-2 bg-red-600 rounded transition-all duration-75 shadow-[0_0_15px_rgba(239,68,68,0.7)]"
             style={{ width: `${progress}%` }}
           />
         </div>

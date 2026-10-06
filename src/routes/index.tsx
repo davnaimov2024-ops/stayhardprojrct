@@ -23,6 +23,7 @@ import {
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RoastOverlay } from "@/components/roast-overlay";
+import SplashIntro from "@/components/SplashIntro";
 import { cn } from "@/lib/utils";
 import type { AppLanguage, RoastTrigger } from "@/lib/roast-mode";
 
@@ -82,6 +83,7 @@ function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
 }
 
 function StayHardApp() {
+  const [showSplash, setShowSplash] = useState(true);
   const [tab, setTab] = useState<Tab>("dashboard");
   const [lockdown, setLockdown] = useState(true);
   const [apps, setApps] = useState(starterApps);
@@ -149,8 +151,14 @@ function StayHardApp() {
   };
 
   return (
-    <div className="hard-grid min-h-screen bg-background text-foreground">
-      <div className="mx-auto min-h-screen w-full max-w-md border-x border-border/60 bg-background/95 pb-28">
+    <div className="hard-grid min-h-screen bg-background text-foreground relative">
+      {/* 1. Показываем видео-интро при первом старте */}
+      {showSplash && (
+        <SplashIntro onFinish={() => setShowSplash(false)} />
+      )}
+
+      {/* 2. Основной интерфейс приложения с плавной анимацией появления */}
+      <div className={`mx-auto min-h-screen w-full max-w-md border-x border-border/60 bg-background/95 pb-28 transition-opacity duration-700 ${showSplash ? 'opacity-0' : 'opacity-100'}`}>
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-background/95 px-5 backdrop-blur-lg">
           <button className="flex items-center gap-2" onClick={() => setTab("dashboard")} aria-label="Go to dashboard">
             <span className="grid size-8 place-items-center bg-primary"><Flame className="size-5 fill-current" /></span>

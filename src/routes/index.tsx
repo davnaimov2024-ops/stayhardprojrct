@@ -1,10 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  Activity,
   AlertTriangle,
   Ban,
   BarChart3,
-  Brain,
   Check,
   ChevronRight,
   Clock3,
@@ -15,12 +13,10 @@ import {
   Plus,
   Settings,
   Shield,
-  Smartphone,
-  Target,
   Wind,
   X,
 } from "lucide-react";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RoastOverlay } from "@/components/roast-overlay";
 import { cn } from "@/lib/utils";
@@ -78,7 +74,6 @@ function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
 }
 
 function StayHardApp() {
-  const [showSplash, setShowSplash] = useState(true);
   const [tab, setTab] = useState<Tab>("dashboard");
   const [lockdown, setLockdown] = useState(true);
   const [apps, setApps] = useState(starterApps);
@@ -92,8 +87,6 @@ function StayHardApp() {
   const [roastTrigger, setRoastTrigger] = useState<RoastTrigger | null>(null);
   const [openSettingsAfterRoast, setOpenSettingsAfterRoast] = useState(false);
 
-  const videoRef = useRef<HTMLVideoElement>(null);
-
   const [streak, setStreak] = useState(() => {
     const saved = localStorage.getItem('stayhard_streak');
     return saved ? parseInt(saved, 10) : 8;
@@ -102,18 +95,6 @@ function StayHardApp() {
   useEffect(() => {
     localStorage.setItem('stayhard_streak', streak.toString());
   }, [streak]);
-
-  // Автоплей видео при монтировании заставки
-  useEffect(() => {
-    if (!showSplash || !videoRef.current) return;
-    videoRef.current.play().catch(() => {
-      // Фолбек, если браузер блокирует автоплей
-      if (videoRef.current) {
-        videoRef.current.muted = true;
-        videoRef.current.play().catch(() => setShowSplash(false));
-      }
-    });
-  }, [showSplash]);
 
   useEffect(() => {
     if (!intervention || secondsLeft <= 0) return;
@@ -170,30 +151,6 @@ function StayHardApp() {
 
   return (
     <div className="hard-grid min-h-screen bg-background text-foreground relative">
-      
-      {/* ВИДЕО-ИНТРО СПЛЕШ-ЭКРАН */}
-      {showSplash && (
-        <div 
-          onClick={() => setShowSplash(false)}
-          className="fixed inset-0 z-50 bg-black flex items-center justify-center cursor-pointer overflow-hidden"
-        >
-          <video
-            ref={videoRef}
-            src="http://googleusercontent.com/generated_video_content/8853988539462131159"
-            className="w-full h-full object-cover"
-            playsInline
-            muted
-            autoPlay
-            onEnded={() => setShowSplash(false)}
-            onError={() => setShowSplash(false)}
-          />
-          <div className="absolute bottom-6 right-6 text-[10px] font-mono text-zinc-500 uppercase tracking-widest pointer-events-none bg-black/50 px-3 py-1.5 rounded border border-zinc-800">
-            Кликни, чтобы пропустить &rarr;
-          </div>
-        </div>
-      )}
-
-      {/* ОСНОВНОЙ ИНТЕРФЕЙС */}
       <div className="mx-auto min-h-screen w-full max-w-md border-x border-border/60 bg-background/95 pb-28">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-background/95 px-5 backdrop-blur-lg">
           <button className="flex items-center gap-2" onClick={() => setTab("dashboard")} aria-label="Go to dashboard">

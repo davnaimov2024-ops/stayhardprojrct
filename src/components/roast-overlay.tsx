@@ -1,6 +1,6 @@
-import { AlertTriangle, ShieldAlert, X } from "lucide-react";
+import { Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { AppLanguage, RoastTrigger } from "@/lib/roast-mode";
+import { getRoastCopy, type AppLanguage, type RoastTrigger } from "@/lib/roast-mode";
 
 interface RoastOverlayProps {
   trigger: RoastTrigger;
@@ -10,32 +10,27 @@ interface RoastOverlayProps {
 }
 
 export function RoastOverlay({ trigger, language, onAcknowledge, onSurrender }: RoastOverlayProps) {
+  const copy = getRoastCopy(language);
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 px-6 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="w-full max-w-md border border-primary bg-card p-6 text-foreground shadow-2xl red-glow">
-        <div className="mb-4 flex items-center justify-between text-[10px] font-extrabold uppercase text-primary">
-          <span className="flex items-center gap-2">
-            <AlertTriangle className="size-4" /> Protocol Alert
-          </span>
-          <span>{trigger}</span>
-        </div>
-
-        <h3 className="font-display text-3xl uppercase leading-none mb-3">
-          Nice try. <span className="text-primary">Stay hard.</span>
-        </h3>
-
-        <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-          You are attempting to bypass your discipline settings. Remember why you started this journey. No excuses.
-        </p>
-
-        <div className="flex flex-col gap-2">
-          <Button onClick={onAcknowledge} className="w-full h-12 bg-primary text-primary-foreground font-extrabold uppercase">
-            Accept & Return to Focus
-          </Button>
-          <Button onClick={onSurrender} variant="ghost" className="w-full text-muted-foreground hover:text-foreground text-xs uppercase">
-            Disable Lockdown (Give Up)
-          </Button>
-        </div>
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[60] flex flex-col justify-between bg-background hard-grid px-6 py-10 animate-in fade-in duration-200">
+      <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-primary">
+        <Flame className="size-4" /> {copy.triggerLabel[trigger]}
+      </div>
+      <div>
+        <h2 className="font-display text-5xl uppercase leading-[0.95] text-glow">{copy.title}</h2>
+        <p className="mt-5 text-base text-muted-foreground leading-relaxed">{copy.subtitle}</p>
+      </div>
+      <div className="flex flex-col gap-4">
+        <Button onClick={onAcknowledge} className="h-14 w-full text-base font-extrabold uppercase red-glow">
+          {copy.button}
+        </Button>
+        <Button
+          onClick={onSurrender}
+          variant="ghost"
+          className="h-10 w-full border border-dashed border-border text-xs text-muted-foreground/60 opacity-60 grayscale hover:opacity-80 hover:bg-transparent hover:text-muted-foreground"
+        >
+          {copy.escape}
+        </Button>
       </div>
     </div>
   );

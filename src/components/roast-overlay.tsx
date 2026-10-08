@@ -1,15 +1,16 @@
 import { Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getRoastCopy, type AppLanguage, type RoastTrigger } from "@/lib/roast-mode";
+import { getRoastCopy, pickPhrase, roastPhrases, type AppLanguage, type RoastTrigger } from "@/lib/roast-mode";
 
 interface RoastOverlayProps {
   trigger: RoastTrigger;
   language: AppLanguage;
   onAcknowledge: () => void;
   onSurrender: () => void;
+  phraseIndex?: number;
 }
 
-export function RoastOverlay({ trigger, language, onAcknowledge, onSurrender }: RoastOverlayProps) {
+export function RoastOverlay({ trigger, language, onAcknowledge, onSurrender, phraseIndex = 0 }: RoastOverlayProps) {
   const copy = getRoastCopy(language);
   return (
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-[60] flex flex-col justify-between bg-background hard-grid px-6 py-10 animate-in fade-in duration-200">
@@ -17,7 +18,7 @@ export function RoastOverlay({ trigger, language, onAcknowledge, onSurrender }: 
         <Flame className="size-4" /> {copy.triggerLabel[trigger]}
       </div>
       <div>
-        <h2 className="font-display text-5xl uppercase leading-[0.95] text-glow">{copy.title}</h2>
+        <h2 className="font-display text-5xl uppercase leading-[0.95] text-glow">{pickPhrase(roastPhrases[language], phraseIndex)}</h2>
         <p className="mt-5 text-base text-muted-foreground leading-relaxed">{copy.subtitle}</p>
       </div>
       <div className="flex flex-col gap-4">

@@ -5,8 +5,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { RoastOverlay } from "@/components/roast-overlay";
-import { getRoastCopy, type AppLanguage, type RoastTrigger } from "@/lib/roast-mode";
+import { classifyLimitChange, getRoastCopy, pickPhrase, praisePhrases, type AppLanguage, type RoastTrigger } from "@/lib/roast-mode";
 import { t } from "@/lib/i18n";
+import { loadState, saveState } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -44,11 +45,33 @@ function StayHard() {
   const [intervention, setIntervention] = useState(false);
   const [surrenders, setSurrenders] = useState(0);
   const [newApp, setNewApp] = useState("");
+  const [streak, setStreak] = useState(8);
+  const [blocks, setBlocks] = useState(47);
+  const [phraseIdx, setPhraseIdx] = useState(0);
+  const [hydrated, setHydrated] = useState(false);
   const s = t(language);
+
+  useEffect(() => {
+    const saved = loadState();
+    if (saved) {
+      if (saved.apps) setApps(saved.apps);
+      if (typeof saved.lockdown === "boolean") setLockdown(saved.lockdown);
+      if (typeof saved.roastMode === "boolean") setRoastMode(saved.roastMode);
+      if (saved.language === "en" || saved.language === "ru") setLanguage(saved.language);
+      if (typeof saved.surrenders === "number") setSurrenders(saved.surrenders);
+      if (typeof saved.streak === "number") setStreak(saved.streak);
+      if (typeof saved.blocks === "number") setBlocks(saved.blocks);
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (hydrated) saveState({ apps, lockdown, roastMode, language, surrenders, streak, blocks });
+  }, [hydrated, apps, lockdown, roastMode, language, surrenders, streak, blocks]);
 
   // Guard: roast only when lockdown + roast mode are on; otherwise apply change directly.
   const guard = (action: () => void) => {
-    if (lockdown && roastMode) setRoast({ trigger: "TAMPER_ATTEMPT", onPass: action });
+    if (lockdown && roastMode) setPhraseIdx((i) => i + 1), setRoast({ trigger: "TAMPER_ATTEMPT", onPass: action });
     else action();
   };
 
@@ -56,12 +79,14 @@ function StayHard() {
 
   const setLimit = (id: string, limit: number) => {
     const current = apps.find((a) => a.id === id)!;
-    if (limit === current.limit) return;
+    const kind = classifyLimitChange(current.limit, limit);
+    if (kind === "none") return;
     const apply = () => setApps((p) => p.map((a) => (a.id === id ? { ...a, limit } : a)));
-    if (limit > current.limit) guard(apply);
+    if (kind === "roast") guard(apply);
     else {
       apply();
-      toast.success(s.praiseTitle, { description: s.praiseBody });
+      setPhraseIdx((i) => i + 1);
+      toast.success(pickPhrase(praisePhrases[language], phraseIdx));
     }
   };
 
@@ -87,6 +112,8 @@ function StayHard() {
 
   const simulateBreach = () => {
     setIntervention(true);
+    setBlocks((n) => n + 1);
+    setPhraseIdx((i) => i + 1);
     if (roastMode) setRoast({ trigger: "LIMIT_EXCEEDED" });
   };
 
@@ -184,7 +211,7 @@ function StayHard() {
           <>
             <h2 className="font-display text-4xl">{s.statsTitle}</h2>
             <div className="grid grid-cols-2 gap-3">
-              {[["12H 20M", s.totalReclaimed], ["08", s.streak], ["47", s.blocks], ["-38%", s.screen]].map(([v, l]) => (
+              {[["12H 20M", s.totalReclaimed], [String(streak).padStart(2, "0"), s.streak], [String(blocks), s.blocks], ["-38%", s.screen]].map(([v, l]) => (
                 <div key={l} className="border border-border bg-card p-4">
                   <div className="font-display text-4xl text-primary">{v}</div>
                   <div className="text-[11px] uppercase text-muted-foreground">{l}</div>
@@ -246,6 +273,7 @@ function StayHard() {
           language={language}
           onAcknowledge={() => { setRoast(null); if (roast.trigger === "TAMPER_ATTEMPT") setLockdown(true); }}
           onSurrender={surrender}
+          phraseIndex={phraseIdx}
         />
       )}
     </div>

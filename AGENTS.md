@@ -9,5 +9,5 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Keep the app as a mobile-first single-page dashboard with local React state; persistence is intentionally out of scope until requested.
-- Keep Roast Mode trigger types and localization in its domain module, with fullscreen presentation isolated in a reusable overlay component.
+- Keep the app as a mobile-first single-page dashboard with local React state persisted to browser localStorage via src/lib/storage.ts; hydrate after mount to avoid SSR mismatches.
+- Keep Roast Mode trigger types, rotating roast/praise phrases and localization in its domain module, with fullscreen presentation isolated in a reusable overlay component.

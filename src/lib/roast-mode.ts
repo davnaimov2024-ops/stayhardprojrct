@@ -38,6 +38,27 @@ export const roastCopy = {
   triggerLabel: Record<RoastTrigger, string>;
 }>;
 
+export const roastPhrases = {
+  en: ["Giving up already?", "Weakness taking over?", "Seriously? More scroll time?", "Discipline fails right here."],
+  ru: ["Опять сдаёшься?", "Слабость снова берет верх?", "Серьёзно? Еще 15 минут в соцсетях?", "Дисциплина ломается прямо сейчас."],
+} as const satisfies Record<AppLanguage, readonly string[]>;
+
+export const praisePhrases = {
+  en: ["Respect! Limit tightened", "Stay hard! Solid discipline", "Building real focus.", "Less digital garbage, more real progress."],
+  ru: ["Красава! Лимит закручен", "Респект за дисциплину!", "Характер ковётся здесь.", "Минус время на мусор — плюс к делу."],
+} as const satisfies Record<AppLanguage, readonly string[]>;
+
+export function pickPhrase(list: readonly string[], index: number) {
+  return list[((index % list.length) + list.length) % list.length];
+}
+
+/** Raising a limit or disabling a block relaxes the rules; lowering tightens them. */
+export function classifyLimitChange(from: number, to: number): "roast" | "praise" | "none" {
+  if (to > from) return "roast";
+  if (to < from) return "praise";
+  return "none";
+}
+
 export function getRoastCopy(language: AppLanguage) {
   return roastCopy[language];
 }

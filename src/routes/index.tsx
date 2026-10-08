@@ -52,16 +52,17 @@ function StayHard() {
     else action();
   };
 
-  const selectTab = (next: Tab) => {
-    if (next === "settings" && tab !== "settings") guard(() => setTab("settings"));
-    else setTab(next);
-  };
+  const selectTab = (next: Tab) => setTab(next);
 
   const setLimit = (id: string, limit: number) => {
     const current = apps.find((a) => a.id === id)!;
+    if (limit === current.limit) return;
     const apply = () => setApps((p) => p.map((a) => (a.id === id ? { ...a, limit } : a)));
     if (limit > current.limit) guard(apply);
-    else apply();
+    else {
+      apply();
+      toast.success(s.praiseTitle, { description: s.praiseBody });
+    }
   };
 
   const toggleApp = (id: string) => {

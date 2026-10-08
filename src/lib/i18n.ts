@@ -35,6 +35,8 @@ export const ui = {
     breathe: "Breathe & Focus",
     breathing: "Inhale... Exhale...",
     close: "Close",
+    praiseTitle: "Respect! Limit tightened",
+    praiseBody: "Less feed, more life. Stay hard.",
   },
   ru: {
     lockdown: "Жёсткая блокировка",
@@ -70,6 +72,8 @@ export const ui = {
     breathe: "Дыши и фокусируйся",
     breathing: "Вдох... Выдох...",
     close: "Закрыть",
+    praiseTitle: "Красава! Лимит урезан",
+    praiseBody: "Меньше ленты — больше жизни. Будь жёстким.",
   },
 } as const;
 

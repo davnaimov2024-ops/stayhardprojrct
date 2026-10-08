@@ -53,3 +53,11 @@ describe("Roast Mode", () => {
   });
 });
 
+
+import { classifyLimitChange } from "@/lib/roast-mode";
+
+describe("Limit changes", () => {
+  it("roasts when raising 15 to 45", () => expect(classifyLimitChange(15, 45)).toBe("roast"));
+  it("praises when lowering 45 to 15", () => expect(classifyLimitChange(45, 15)).toBe("praise"));
+  it("does nothing when unchanged", () => expect(classifyLimitChange(30, 30)).toBe("none"));
+});

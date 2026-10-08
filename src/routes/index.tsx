@@ -71,7 +71,10 @@ function StayHard() {
 
   // Guard: roast only when lockdown + roast mode are on; otherwise apply change directly.
   const guard = (action: () => void) => {
-    if (lockdown && roastMode) setPhraseIdx((i) => i + 1), setRoast({ trigger: "TAMPER_ATTEMPT", onPass: action });
+    if (lockdown && roastMode) {
+      setPhraseIdx((i) => i + 1);
+      setRoast({ trigger: "TAMPER_ATTEMPT", onPass: action });
+    }
     else action();
   };
 

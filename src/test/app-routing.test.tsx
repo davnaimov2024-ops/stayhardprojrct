@@ -3,7 +3,7 @@ import { createRouter, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
-import { getRoastCopy, roastTriggers } from "@/lib/roast-mode";
+import { classifyLimitChange, getRoastCopy, roastTriggers } from "@/lib/roast-mode";
 
 // Match routes without running loaders or rendering: loaders may need a server or
 // network the test run lacks, and jsdom never loads the stylesheets React waits on.
@@ -54,7 +54,6 @@ describe("Roast Mode", () => {
 });
 
 
-import { classifyLimitChange } from "@/lib/roast-mode";
 
 describe("Limit changes", () => {
   it("roasts when raising 15 to 45", () => expect(classifyLimitChange(15, 45)).toBe("roast"));

@@ -5,6 +5,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { RoastOverlay } from "@/components/roast-overlay";
+import { DisciplineCoach, LevelProgress } from "@/components/discipline-coach";
+import { advanceStreak, dayKey, disciplineCopy, journalEntrySchema, type CoachMood, type JournalEntry } from "@/lib/discipline";
+import { z } from "zod";
 import { classifyLimitChange, getRoastCopy, pickPhrase, praisePhrases, type AppLanguage, type RoastTrigger } from "@/lib/roast-mode";
 import { t } from "@/lib/i18n";
 import { loadState, saveState } from "@/lib/storage";
@@ -41,7 +44,7 @@ function StayHard() {
   const [lockdown, setLockdown] = useState(true);
   const [roastMode, setRoastMode] = useState(true);
   const [apps, setApps] = useState(INITIAL_APPS);
-  const [roast, setRoast] = useState<{ trigger: RoastTrigger; onPass?: () => void } | null>(null);
+  const [roast, setRoast] = useState<{ trigger: RoastTrigger; appName: string; onPass?: () => void } | null>(null);
   const [intervention, setIntervention] = useState(false);
   const [surrenders, setSurrenders] = useState(0);
   const [newApp, setNewApp] = useState("");
@@ -49,7 +52,13 @@ function StayHard() {
   const [blocks, setBlocks] = useState(47);
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [hydrated, setHydrated] = useState(false);
+  const [coachMood, setCoachMood] = useState<CoachMood>("normal");
+  const [coachIndex, setCoachIndex] = useState(0);
+  const [shameLog, setShameLog] = useState<JournalEntry[]>([]);
+  const [streakDay, setStreakDay] = useState("");
+  const [streakEligible, setStreakEligible] = useState(true);
   const s = t(language);
+  const d = disciplineCopy[language];
 
   useEffect(() => {
     const saved = loadState();
@@ -61,19 +70,50 @@ function StayHard() {
       if (typeof saved.surrenders === "number") setSurrenders(saved.surrenders);
       if (typeof saved.streak === "number") setStreak(saved.streak);
       if (typeof saved.blocks === "number") setBlocks(saved.blocks);
+      if (saved.shameLog) setShameLog(saved.shameLog);
     }
+    const today = dayKey();
+    const updated = advanceStreak(saved?.streak ?? 8, saved?.streakDay ?? today, today, saved?.lockdown ?? true, saved?.streakEligible ?? true);
+    setStreak(updated.streak);
+    setStreakDay(updated.day);
+    setStreakEligible(updated.eligible);
     setHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (hydrated) saveState({ apps, lockdown, roastMode, language, surrenders, streak, blocks });
-  }, [hydrated, apps, lockdown, roastMode, language, surrenders, streak, blocks]);
+    if (hydrated) saveState({ apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible });
+  }, [hydrated, apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setCoachIndex((i) => i + 1), 12000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (coachMood === "normal" || roast) return;
+    const timer = setTimeout(() => setCoachMood("normal"), 12000);
+    return () => clearTimeout(timer);
+  }, [coachMood, roast]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const checkDay = () => {
+      const result = advanceStreak(streak, streakDay, dayKey(), lockdown, streakEligible);
+      if (result.day !== streakDay) {
+        setStreak(result.streak); setStreakDay(result.day); setStreakEligible(result.eligible);
+      }
+    };
+    const timer = setInterval(checkDay, 60000);
+    window.addEventListener("focus", checkDay);
+    return () => { clearInterval(timer); window.removeEventListener("focus", checkDay); };
+  }, [hydrated, streak, streakDay, lockdown, streakEligible]);
 
   // Guard: roast only when lockdown + roast mode are on; otherwise apply change directly.
-  const guard = (action: () => void) => {
+  const guard = (action: () => void, appName = "") => {
     if (lockdown && roastMode) {
       setPhraseIdx((i) => i + 1);
-      setRoast({ trigger: "TAMPER_ATTEMPT", onPass: action });
+      setCoachMood("roast");
+      setRoast({ trigger: "TAMPER_ATTEMPT", appName, onPass: action });
     }
     else action();
   };
@@ -81,29 +121,39 @@ function StayHard() {
   const selectTab = (next: Tab) => setTab(next);
 
   const setLimit = (id: string, limit: number) => {
-    const current = apps.find((a) => a.id === id)!;
+    const current = apps.find((a) => a.id === id);
+    if (!current || !LIMITS.includes(limit)) return;
     const kind = classifyLimitChange(current.limit, limit);
     if (kind === "none") return;
     const apply = () => setApps((p) => p.map((a) => (a.id === id ? { ...a, limit } : a)));
-    if (kind === "roast") guard(apply);
+    if (kind === "roast") guard(apply, current.name);
     else {
       apply();
+      setCoachMood("praise");
       setPhraseIdx((i) => i + 1);
       toast.success(pickPhrase(praisePhrases[language], phraseIdx));
     }
   };
 
   const toggleApp = (id: string) => {
-    const current = apps.find((a) => a.id === id)!;
+    const current = apps.find((a) => a.id === id);
+    if (!current) return;
     const apply = () => setApps((p) => p.map((a) => (a.id === id ? { ...a, enabled: !a.enabled } : a)));
-    if (current.enabled) guard(apply);
+    if (current.enabled) guard(apply, current.name);
     else apply();
   };
 
   const toggleLockdown = (v: boolean) => (v ? setLockdown(true) : guard(() => setLockdown(false)));
 
-  const surrender = () => {
+  const surrender = (reason: string) => {
+    if (!roast) return;
+    const entry = journalEntrySchema.safeParse({ id: crypto.randomUUID(), reason, timestamp: new Date().toISOString(), appName: roast.appName || d.protection });
+    if (!entry.success) return;
     const pass = roast?.onPass;
+    setShameLog((entries) => [entry.data, ...entries]);
+    setStreak(0);
+    setStreakDay(dayKey());
+    setStreakEligible(false);
     setLockdown(false);
     setIntervention(false);
     setRoast(null);
@@ -117,12 +167,13 @@ function StayHard() {
     setIntervention(true);
     setBlocks((n) => n + 1);
     setPhraseIdx((i) => i + 1);
-    if (roastMode) setRoast({ trigger: "LIMIT_EXCEEDED" });
+    if (roastMode) { setCoachMood("roast"); setRoast({ trigger: "LIMIT_EXCEEDED", appName: apps.find((app) => app.enabled)?.name ?? d.protection }); }
   };
 
   const addApp = () => {
-    const name = newApp.trim();
-    if (!name) return;
+    const parsed = z.string().trim().min(1).max(100).safeParse(newApp);
+    if (!parsed.success || apps.length >= 200) return;
+    const name = parsed.data;
     setApps((p) => [...p, { id: Date.now().toString(), name, mark: name.slice(0, 2).toUpperCase(), limit: 15, enabled: true }]);
     setNewApp("");
   };
@@ -147,6 +198,8 @@ function StayHard() {
         {tab === "dashboard" && (
           <>
             <div className="border-l-4 border-primary bg-card p-4 text-sm font-extrabold uppercase">{s.quote}</div>
+            <DisciplineCoach language={language} mood={coachMood} phraseIndex={coachIndex} />
+            <LevelProgress streak={streak} language={language} />
             <div className="hard-grid border border-border bg-card p-6">
               <div className="font-display text-7xl leading-none text-glow">1H 45M</div>
               <div className="mt-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">{s.reclaimed}</div>
@@ -183,16 +236,17 @@ function StayHard() {
                 </div>
                 <div className="grid grid-cols-5 gap-1.5">
                   {LIMITS.map((l) => (
-                    <button
+                    <Button
                       key={l}
+                      variant="outline"
                       onClick={() => setLimit(app.id, l)}
                       className={cn(
-                        "h-9 border text-xs font-extrabold transition-colors",
+                        "h-9 border px-0 text-xs font-extrabold transition-colors",
                         app.limit === l ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground",
                       )}
                     >
                       {l}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -200,6 +254,8 @@ function StayHard() {
             <div className="flex gap-2">
               <input
                 value={newApp}
+                maxLength={100}
+                aria-label={s.appName}
                 onChange={(e) => setNewApp(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addApp()}
                 placeholder={s.appName}
@@ -213,6 +269,7 @@ function StayHard() {
         {tab === "stats" && (
           <>
             <h2 className="font-display text-4xl">{s.statsTitle}</h2>
+            <LevelProgress streak={streak} language={language} />
             <div className="grid grid-cols-2 gap-3">
               {[["12H 20M", s.totalReclaimed], [String(streak).padStart(2, "0"), s.streak], [String(blocks), s.blocks], ["-38%", s.screen]].map(([v, l]) => (
                 <div key={l} className="border border-border bg-card p-4">
@@ -225,6 +282,15 @@ function StayHard() {
                 <div className="text-[11px] uppercase text-muted-foreground">{s.surrenders}</div>
               </div>
             </div>
+            <section className="border-t border-border pt-5">
+              <h3 className="font-display text-3xl">{d.journal}</h3>
+              {shameLog.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">{d.empty}</p> : <ol className="mt-3 divide-y divide-border">
+                {shameLog.map((entry) => <li key={entry.id} className="space-y-2 py-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-bold text-primary break-words">{entry.appName}</span><time dateTime={entry.timestamp} className="text-[10px] text-muted-foreground">{new Date(entry.timestamp).toLocaleString(language === "ru" ? "ru-RU" : "en-US")}</time></div>
+                  <p className="whitespace-pre-wrap break-words text-sm text-foreground">{entry.reason}</p>
+                </li>)}
+              </ol>}
+            </section>
           </>
         )}
 
@@ -259,13 +325,14 @@ function StayHard() {
 
       <nav className="fixed inset-x-0 bottom-0 mx-auto grid max-w-md grid-cols-4 border-t border-border bg-background/95 backdrop-blur">
         {tabs.map(({ id, icon: Icon }) => (
-          <button
+          <Button
             key={id}
+            variant="ghost"
             onClick={() => selectTab(id)}
-            className={cn("flex flex-col items-center gap-1 py-3 text-[10px] font-extrabold uppercase", tab === id ? "text-primary" : "text-muted-foreground")}
+            className={cn("h-16 min-w-0 flex-col gap-1 rounded-none px-0 py-3 text-[10px] font-extrabold uppercase", tab === id ? "text-primary" : "text-muted-foreground")}
           >
             <Icon className="size-5" /> {s.tabs[id]}
-          </button>
+          </Button>
         ))}
       </nav>
 
@@ -274,7 +341,7 @@ function StayHard() {
         <RoastOverlay
           trigger={roast.trigger}
           language={language}
-          onAcknowledge={() => { setRoast(null); if (roast.trigger === "TAMPER_ATTEMPT") setLockdown(true); }}
+          onAcknowledge={() => { setRoast(null); setCoachMood("normal"); if (roast.trigger === "TAMPER_ATTEMPT") setLockdown(true); }}
           onSurrender={surrender}
           phraseIndex={phraseIdx}
         />

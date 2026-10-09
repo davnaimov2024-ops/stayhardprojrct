@@ -12,3 +12,4 @@
 - Keep the app as a mobile-first single-page dashboard with local React state persisted to browser localStorage via src/lib/storage.ts; hydrate after mount to avoid SSR mismatches.
 - Keep Roast Mode trigger types, rotating roast/praise phrases and localization in its domain module, with fullscreen presentation isolated in a reusable overlay component.
 - Offline mode is guarded by a single registrar in src/lib/pwa.ts and vite-plugin-pwa generateSW; it never registers in dev/preview to avoid stale caches.
+- Keep coach localization, journal validation and streak progression in the browser-safe discipline domain module, with reusable coach and rank views, so rules are shared by UI, persistence and tests.

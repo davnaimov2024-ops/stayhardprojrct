@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { journalEntrySchema, type JournalEntry } from "./discipline";
+import { journalEntrySchema } from "./discipline";
 const KEY = "stayhard:state:v1";
 const stateSchema = z.object({
   apps: z.array(z.object({ id: z.string().min(1).max(100), name: z.string().min(1).max(100), mark: z.string().max(100), limit: z.number().int().min(5).max(60), enabled: z.boolean() })).max(200).optional(),
@@ -9,18 +9,7 @@ const stateSchema = z.object({
   streakDay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), streakEligible: z.boolean().optional(),
 });
 
-export interface PersistedState {
-  apps?: { id: string; name: string; mark: string; limit: number; enabled: boolean }[];
-  lockdown?: boolean;
-  roastMode?: boolean;
-  language?: string;
-  surrenders?: number;
-  streak?: number;
-  blocks?: number;
-  shameLog?: JournalEntry[];
-  streakDay?: string;
-  streakEligible?: boolean;
-}
+export type PersistedState = z.infer<typeof stateSchema>;
 
 export function loadState(): PersistedState | null {
   try {

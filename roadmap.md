@@ -2,3 +2,5 @@
 - [x] Require validated surrender reasons and persist the Shame Log.
 - [x] Add streak-based ranks and progress.
 - [x] Test rules and verify the full bilingual surrender/reload flow.
+- [ ] Add browser voice reactions and localized persisted sound toggle.
+- [ ] Verify voice requests, mute behavior and reload persistence.

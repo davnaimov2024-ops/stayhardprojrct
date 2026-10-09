@@ -187,6 +187,7 @@ function StayHard() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-background">
+      <div className="contents" inert={!!roast}>
       <header className="flex items-center justify-between border-b border-border px-5 py-4">
         <span className="font-display text-3xl tracking-wide">STAY<span className="text-primary text-glow">HARD</span></span>
         <span className={cn("text-[10px] font-extrabold uppercase tracking-widest", lockdown ? "text-primary" : "text-muted-foreground")}>
@@ -335,6 +336,7 @@ function StayHard() {
           </Button>
         ))}
       </nav>
+      </div>
 
       {intervention && <Intervention language={language} onClose={() => setIntervention(false)} />}
       {roast && (

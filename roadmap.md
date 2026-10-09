@@ -1,0 +1,4 @@
+- [x] Add bilingual coach with three illustrated states.
+- [x] Require validated surrender reasons and persist the Shame Log.
+- [x] Add streak-based ranks and progress.
+- [x] Test rules and verify the full bilingual surrender/reload flow.

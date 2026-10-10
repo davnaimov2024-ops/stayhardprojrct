@@ -147,7 +147,7 @@ function StayHard() {
     else {
       apply();
       setCoachMood("praise");
-      speakCoach(voiceSound, language, "praise", coachIndex);
+      speakCoach(voiceSound, "praise");
       setPhraseIdx((i) => i + 1);
       toast.success(pickPhrase(praisePhrases[language], phraseIdx));
     }
@@ -186,7 +186,7 @@ function StayHard() {
     setIntervention(true);
     setBlocks((n) => n + 1);
     setPhraseIdx((i) => i + 1);
-    if (roastMode) { setCoachMood("roast"); speakCoach(voiceSound, language, "roast", phraseIdx + 1); setRoast({ trigger: "LIMIT_EXCEEDED", appName: apps.find((app) => app.enabled)?.name ?? d.protection }); }
+    if (roastMode) { setCoachMood("roast"); speakCoach(voiceSound, "roast"); setRoast({ trigger: "LIMIT_EXCEEDED", appName: apps.find((app) => app.enabled)?.name ?? d.protection }); }
   };
 
   const addApp = () => {

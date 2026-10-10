@@ -1,30 +1,43 @@
-import { disciplineCopy, type CoachMood } from "./discipline";
-import { pickPhrase, type AppLanguage } from "./roast-mode";
+import type { CoachMood } from "./discipline";
+
+/** One clip per coach mood; the launch/default clip doubles as the normal state. */
+export const COACH_AUDIO: Record<CoachMood, string> = {
+  normal: "/audio/boats.mp3",
+  roast: "/audio/roast.mp3",
+  praise: "/audio/praise.mp3",
+};
+
+const elements: Partial<Record<CoachMood, HTMLAudioElement>> = {};
 
 export function voiceSupported() {
-  return typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  return typeof window !== "undefined" && typeof window.Audio === "function";
 }
 
 export function stopCoachVoice() {
-  if (voiceSupported()) window.speechSynthesis.cancel();
+  for (const element of Object.values(elements)) {
+    if (!element) continue;
+    try {
+      element.pause();
+      element.currentTime = 0;
+    } catch {
+      // A torn-down element must not interrupt app controls.
+    }
+  }
 }
 
 /** Called from user interactions, not rendering, to respect browser audio policies. */
-export function speakCoach(enabled: boolean, language: AppLanguage, mood: CoachMood, index: number) {
+export function speakCoach(enabled: boolean, mood: CoachMood) {
   if (!enabled || !voiceSupported()) return;
   try {
-    const synth = window.speechSynthesis;
-    const utterance = new SpeechSynthesisUtterance(pickPhrase(disciplineCopy[language].quotes[mood], index));
-    utterance.lang = language === "ru" ? "ru-RU" : "en-US";
-    const voices = synth.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith(language));
-    const voice = voices.find((item) => item.localService) ?? voices[0];
-    if (voice) utterance.voice = voice;
-    utterance.rate = mood === "roast" ? 1.18 : mood === "praise" ? 1.1 : 1;
-    utterance.pitch = mood === "normal" ? 1 : 1.15;
-    utterance.volume = 1;
-    synth.cancel();
-    synth.speak(utterance);
+    let element = elements[mood];
+    if (!element) {
+      element = new Audio(COACH_AUDIO[mood]);
+      elements[mood] = element;
+    }
+    element.currentTime = 0;
+    // Missing/corrupt files or blocked audio must never interrupt app controls.
+    void element.play().catch(() => {});
   } catch {
-    // Missing voices or restricted audio must not interrupt app controls.
+    // No Audio support: stay silent but keep controls working.
   }
 }

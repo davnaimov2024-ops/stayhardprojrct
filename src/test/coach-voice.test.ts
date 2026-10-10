@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COACH_AUDIO, speakCoach, stopCoachVoice } from "@/lib/coach-voice";
 import { loadState, saveState } from "@/lib/storage";
 
 const played: string[] = [];
@@ -19,11 +18,16 @@ class MockAudio {
   }
 }
 
-beforeEach(() => {
+let COACH_AUDIO: Record<string, string>;
+let speakCoach: (enabled: boolean, mood: "normal" | "roast" | "praise") => void;
+let stopCoachVoice: () => void;
+
+beforeEach(async () => {
+  vi.resetModules();
   vi.stubGlobal("Audio", MockAudio);
   played.length = 0;
   paused.length = 0;
-  vi.clearAllMocks();
+  ({ COACH_AUDIO, speakCoach, stopCoachVoice } = await import("@/lib/coach-voice"));
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -47,7 +51,7 @@ describe("Coach voice", () => {
     speakCoach(true, "normal");
     expect(played).toEqual(["/audio/boats.mp3"]);
   });
-  it("swallows a missing audio file instead of crashing", () => {
+  it("swallows a missing audio file instead of crashing", async () => {
     vi.stubGlobal(
       "Audio",
       class {
@@ -60,7 +64,8 @@ describe("Coach voice", () => {
         }
       },
     );
-    expect(() => speakCoach(true, "roast")).not.toThrow();
+    ({ speakCoach } = await import("@/lib/coach-voice"));
+    await expect(speakCoach(true, "roast")).resolves.toBeUndefined();
   });
   it("stops active playback", () => {
     speakCoach(true, "roast");

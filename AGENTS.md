@@ -13,4 +13,4 @@
 - Keep Roast Mode trigger types, rotating roast/praise phrases and localization in its domain module, with fullscreen presentation isolated in a reusable overlay component.
 - Offline mode is guarded by a single registrar in src/lib/pwa.ts and vite-plugin-pwa generateSW; it never registers in dev/preview to avoid stale caches.
 - Keep coach localization, journal validation and streak progression in the browser-safe discipline domain module, with reusable coach and rank views, so rules are shared by UI, persistence and tests.
-- Keep Web Speech synthesis behind a browser-safe voice adapter invoked by user actions, never coach rendering, to avoid duplicate speech and respect browser audio restrictions.
+- Keep coach audio clips (public/audio: roast/praise/boats) behind a browser-safe audio adapter invoked by user actions, never coach rendering, to respect autoplay policies and avoid duplicate playback.

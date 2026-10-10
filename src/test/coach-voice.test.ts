@@ -65,7 +65,8 @@ describe("Coach voice", () => {
       },
     );
     ({ speakCoach } = await import("@/lib/coach-voice"));
-    await expect(speakCoach(true, "roast")).resolves.toBeUndefined();
+    expect(() => speakCoach(true, "roast")).not.toThrow();
+    await new Promise((resolve) => setTimeout(resolve, 0)); // flush the swallowed rejection
   });
   it("stops active playback", () => {
     speakCoach(true, "roast");

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BarChart3, Flame, LayoutGrid, Plus, Settings, Shield, Volume2, VolumeX, Wind, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -89,6 +89,15 @@ function StayHard() {
     if (hydrated) saveState({ apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, voiceSound });
   }, [hydrated, apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, voiceSound]);
 
+  const voiceRef = useRef(voiceSound);
+  useEffect(() => { voiceRef.current = voiceSound; }, [voiceSound]);
+  // Browsers allow audio only after a first interaction: play the launch clip on it, once.
+  useEffect(() => {
+    if (!hydrated) return;
+    const launch = () => speakCoach(voiceRef.current, "normal");
+    window.addEventListener("pointerdown", launch, { once: true });
+    return () => window.removeEventListener("pointerdown", launch);
+  }, [hydrated]);
   useEffect(() => () => stopCoachVoice(), []);
 
   useEffect(() => {
@@ -120,7 +129,7 @@ function StayHard() {
     if (lockdown && roastMode) {
       setPhraseIdx((i) => i + 1);
       setCoachMood("roast");
-      speakCoach(voiceSound, language, "roast", phraseIdx + 1);
+      speakCoach(voiceSound, "roast");
       setRoast({ trigger: "TAMPER_ATTEMPT", appName, onPass: action });
     }
     else action();

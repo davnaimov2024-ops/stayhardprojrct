@@ -48,8 +48,8 @@ function StayHard() {
   const [intervention, setIntervention] = useState(false);
   const [surrenders, setSurrenders] = useState(0);
   const [newApp, setNewApp] = useState("");
-  const [streak, setStreak] = useState(8);
-  const [blocks, setBlocks] = useState(47);
+  const [streak, setStreak] = useState(0);
+  const [blocks, setBlocks] = useState(0);
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [hydrated, setHydrated] = useState(false);
   const [coachMood, setCoachMood] = useState<CoachMood>("normal");
@@ -73,7 +73,7 @@ function StayHard() {
       if (saved.shameLog) setShameLog(saved.shameLog);
     }
     const today = dayKey();
-    const updated = advanceStreak(saved?.streak ?? 8, saved?.streakDay ?? today, today, saved?.lockdown ?? true, saved?.streakEligible ?? true);
+    const updated = advanceStreak(saved?.streak ?? 0, saved?.streakDay ?? today, today, saved?.lockdown ?? true, saved?.streakEligible ?? true);
     setStreak(updated.streak);
     setStreakDay(updated.day);
     setStreakEligible(updated.eligible);

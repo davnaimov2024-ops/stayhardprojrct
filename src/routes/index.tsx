@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { BarChart3, Flame, LayoutGrid, Plus, Settings, Shield, Volume2, VolumeX, Wind, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BarChart3, Flame, LayoutGrid, Plus, Settings, Shield, Wind, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -12,7 +12,6 @@ import { classifyLimitChange, getRoastCopy, pickPhrase, praisePhrases, type AppL
 import { t } from "@/lib/i18n";
 import { loadState, saveState } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import { speakCoach, stopCoachVoice, voiceSupported } from "@/lib/coach-voice";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -58,14 +57,11 @@ function StayHard() {
   const [shameLog, setShameLog] = useState<JournalEntry[]>([]);
   const [streakDay, setStreakDay] = useState("");
   const [streakEligible, setStreakEligible] = useState(true);
-  const [voiceSound, setVoiceSound] = useState(false);
-  const [canSpeak, setCanSpeak] = useState(false);
   const s = t(language);
   const d = disciplineCopy[language];
 
   useEffect(() => {
     const saved = loadState();
-    setCanSpeak(voiceSupported());
     if (saved) {
       if (saved.apps) setApps(saved.apps);
       if (typeof saved.lockdown === "boolean") setLockdown(saved.lockdown);
@@ -75,7 +71,6 @@ function StayHard() {
       if (typeof saved.streak === "number") setStreak(saved.streak);
       if (typeof saved.blocks === "number") setBlocks(saved.blocks);
       if (saved.shameLog) setShameLog(saved.shameLog);
-      if (typeof saved.voiceSound === "boolean") setVoiceSound(saved.voiceSound);
     }
     const today = dayKey();
     const updated = advanceStreak(saved?.streak ?? 8, saved?.streakDay ?? today, today, saved?.lockdown ?? true, saved?.streakEligible ?? true);
@@ -86,19 +81,8 @@ function StayHard() {
   }, []);
 
   useEffect(() => {
-    if (hydrated) saveState({ apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, voiceSound });
-  }, [hydrated, apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, voiceSound]);
-
-  const voiceRef = useRef(voiceSound);
-  useEffect(() => { voiceRef.current = voiceSound; }, [voiceSound]);
-  // Browsers allow audio only after a first interaction: play the launch clip on it, once.
-  useEffect(() => {
-    if (!hydrated) return;
-    const launch = () => speakCoach(voiceRef.current, "normal");
-    window.addEventListener("pointerdown", launch, { once: true });
-    return () => window.removeEventListener("pointerdown", launch);
-  }, [hydrated]);
-  useEffect(() => () => stopCoachVoice(), []);
+    if (hydrated) saveState({ apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible });
+  }, [hydrated, apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible]);
 
   useEffect(() => {
     const timer = setInterval(() => setCoachIndex((i) => i + 1), 12000);
@@ -129,7 +113,6 @@ function StayHard() {
     if (lockdown && roastMode) {
       setPhraseIdx((i) => i + 1);
       setCoachMood("roast");
-      speakCoach(voiceSound, "roast");
       setRoast({ trigger: "TAMPER_ATTEMPT", appName, onPass: action });
     }
     else action();
@@ -147,7 +130,6 @@ function StayHard() {
     else {
       apply();
       setCoachMood("praise");
-      speakCoach(voiceSound, "praise");
       setPhraseIdx((i) => i + 1);
       toast.success(pickPhrase(praisePhrases[language], phraseIdx));
     }
@@ -175,7 +157,6 @@ function StayHard() {
     setLockdown(false);
     setIntervention(false);
     setRoast(null);
-    stopCoachVoice();
     pass?.();
     setSurrenders((n) => n + 1);
     const c = getRoastCopy(language);
@@ -186,7 +167,7 @@ function StayHard() {
     setIntervention(true);
     setBlocks((n) => n + 1);
     setPhraseIdx((i) => i + 1);
-    if (roastMode) { setCoachMood("roast"); speakCoach(voiceSound, "roast"); setRoast({ trigger: "LIMIT_EXCEEDED", appName: apps.find((app) => app.enabled)?.name ?? d.protection }); }
+    if (roastMode) { setCoachMood("roast"); setRoast({ trigger: "LIMIT_EXCEEDED", appName: apps.find((app) => app.enabled)?.name ?? d.protection }); }
   };
 
   const addApp = () => {
@@ -321,19 +302,11 @@ function StayHard() {
               <div className="mb-3 text-sm font-extrabold uppercase">{s.language}</div>
               <div className="grid grid-cols-2 gap-2">
                 {(["en", "ru"] as const).map((l) => (
-                  <Button key={l} variant={language === l ? "default" : "outline"} onClick={() => { stopCoachVoice(); setLanguage(l); }} className="font-extrabold">
+                  <Button key={l} variant={language === l ? "default" : "outline"} onClick={() => setLanguage(l)} className="font-extrabold">
                     {l === "en" ? "English" : "Русский"}
                   </Button>
                 ))}
               </div>
-            </div>
-            <div className="flex items-center gap-3 border border-border bg-card p-4">
-              {voiceSound ? <Volume2 className="size-6 shrink-0 text-primary" /> : <VolumeX className="size-6 shrink-0 text-muted-foreground" />}
-              <div className="min-w-0 flex-1">
-                <label htmlFor="coach-voice" className="block text-sm font-extrabold uppercase">{d.voiceSound}</label>
-                <p className="text-xs text-muted-foreground">{canSpeak ? (voiceSound ? d.voiceOn : d.voiceOff) : d.voiceUnavailable}</p>
-              </div>
-              <Switch id="coach-voice" aria-label={d.voiceSound} checked={voiceSound} disabled={!canSpeak} onCheckedChange={(enabled) => { setVoiceSound(enabled); if (!enabled) stopCoachVoice(); }} />
             </div>
             <div className="flex items-center gap-3 border border-primary/50 bg-card p-4">
               <Flame className="size-6 text-primary" />
@@ -370,7 +343,7 @@ function StayHard() {
         <RoastOverlay
           trigger={roast.trigger}
           language={language}
-          onAcknowledge={() => { stopCoachVoice(); setRoast(null); setCoachMood("normal"); if (roast.trigger === "TAMPER_ATTEMPT") setLockdown(true); }}
+          onAcknowledge={() => { setRoast(null); setCoachMood("normal"); if (roast.trigger === "TAMPER_ATTEMPT") setLockdown(true); }}
           onSurrender={surrender}
           phraseIndex={phraseIdx}
         />

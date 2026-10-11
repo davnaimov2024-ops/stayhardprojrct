@@ -37,6 +37,9 @@ export const ui = {
     close: "Close",
     praiseTitle: "Respect! Limit tightened",
     praiseBody: "Less feed, more life. Stay hard.",
+    reset: "Reset Progress",
+    resetHint: "Wipe streak, stats and shame log. Start from Level 1.",
+    resetDone: "Progress wiped. Back to Level 1.",
   },
   ru: {
     lockdown: "Жёсткая блокировка",
@@ -74,6 +77,9 @@ export const ui = {
     close: "Закрыть",
     praiseTitle: "Красава! Лимит урезан",
     praiseBody: "Меньше ленты — больше жизни. Будь жёстким.",
+    reset: "Сбросить прогресс",
+    resetHint: "Стереть серию, статистику и дневник позора. Начать с 1 уровня.",
+    resetDone: "Прогресс стёрт. Снова 1 уровень.",
   },
 } as const;
 

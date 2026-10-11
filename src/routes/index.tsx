@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BarChart3, Flame, LayoutGrid, Plus, Settings, Shield, Wind, Zap } from "lucide-react";
+import { BarChart3, Flame, LayoutGrid, Plus, RotateCcw, Settings, Shield, Wind, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -48,8 +48,8 @@ function StayHard() {
   const [intervention, setIntervention] = useState(false);
   const [surrenders, setSurrenders] = useState(0);
   const [newApp, setNewApp] = useState("");
-  const [streak, setStreak] = useState(8);
-  const [blocks, setBlocks] = useState(47);
+  const [streak, setStreak] = useState(0);
+  const [blocks, setBlocks] = useState(0);
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [hydrated, setHydrated] = useState(false);
   const [coachMood, setCoachMood] = useState<CoachMood>("normal");
@@ -73,7 +73,7 @@ function StayHard() {
       if (saved.shameLog) setShameLog(saved.shameLog);
     }
     const today = dayKey();
-    const updated = advanceStreak(saved?.streak ?? 8, saved?.streakDay ?? today, today, saved?.lockdown ?? true, saved?.streakEligible ?? true);
+    const updated = advanceStreak(saved?.streak ?? 0, saved?.streakDay ?? today, today, saved?.lockdown ?? true, saved?.streakEligible ?? true);
     setStreak(updated.streak);
     setStreakDay(updated.day);
     setStreakEligible(updated.eligible);
@@ -170,6 +170,17 @@ function StayHard() {
     if (roastMode) { setCoachMood("roast"); setRoast({ trigger: "LIMIT_EXCEEDED", appName: apps.find((app) => app.enabled)?.name ?? d.protection }); }
   };
 
+  const resetProgress = () => {
+    setStreak(0);
+    setBlocks(0);
+    setSurrenders(0);
+    setShameLog([]);
+    setStreakDay(dayKey());
+    setStreakEligible(true);
+    setCoachMood("normal");
+    toast(s.resetDone);
+  };
+
   const addApp = () => {
     const parsed = z.string().trim().min(1).max(100).safeParse(newApp);
     if (!parsed.success || apps.length >= 200) return;
@@ -202,9 +213,9 @@ function StayHard() {
             <DisciplineCoach language={language} mood={coachMood} phraseIndex={coachIndex} />
             <LevelProgress streak={streak} language={language} />
             <div className="hard-grid border border-border bg-card p-6">
-              <div className="font-display text-7xl leading-none text-glow">1H 45M</div>
+              <div className="font-display text-7xl leading-none text-glow">0M</div>
               <div className="mt-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">{s.reclaimed}</div>
-              <div className="mt-4 h-1.5 bg-muted"><div className="h-full w-[72%] bg-primary red-glow" /></div>
+              <div className="mt-4 h-1.5 bg-muted"><div className="h-full w-0 bg-primary red-glow" /></div>
               <div className="mt-2 text-[11px] uppercase text-muted-foreground">{s.goal}: 2H 30M</div>
             </div>
             <div className="flex items-center justify-between border border-border bg-card p-4">
@@ -272,7 +283,7 @@ function StayHard() {
             <h2 className="font-display text-4xl">{s.statsTitle}</h2>
             <LevelProgress streak={streak} language={language} />
             <div className="grid grid-cols-2 gap-3">
-              {[["12H 20M", s.totalReclaimed], [String(streak).padStart(2, "0"), s.streak], [String(blocks), s.blocks], ["-38%", s.screen]].map(([v, l]) => (
+              {[["0M", s.totalReclaimed], [String(streak).padStart(2, "0"), s.streak], [String(blocks), s.blocks], ["0%", s.screen]].map(([v, l]) => (
                 <div key={l} className="border border-border bg-card p-4">
                   <div className="font-display text-4xl text-primary">{v}</div>
                   <div className="text-[11px] uppercase text-muted-foreground">{l}</div>
@@ -319,6 +330,13 @@ function StayHard() {
             <div className="flex items-center justify-between border border-border bg-card p-4">
               <span className="text-sm font-extrabold uppercase">{s.surrenders}</span>
               <span className="font-display text-3xl">{surrenders}</span>
+            </div>
+            <div className="border border-border bg-card p-4">
+              <div className="mb-1 text-sm font-extrabold uppercase">{s.reset}</div>
+              <p className="mb-3 text-xs text-muted-foreground">{s.resetHint}</p>
+              <Button variant="outline" onClick={resetProgress} className="h-12 w-full font-extrabold uppercase">
+                <RotateCcw className="size-4" /> {s.reset}
+              </Button>
             </div>
           </>
         )}

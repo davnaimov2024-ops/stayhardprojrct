@@ -13,14 +13,12 @@ export type JournalEntry = z.infer<typeof journalEntrySchema>;
 
 export const disciplineCopy = {
   en: {
-    voiceSound: "Goggins Voice Sound", voiceOn: "ON", voiceOff: "OFF", voiceUnavailable: "Voice unavailable in this browser",
     coach: "Mini-Goggins Coach", moods: { normal: "Locked in", roast: "No excuses", praise: "Respect earned" },
     quotes: { normal: ["Who's gonna carry the boats?!", "Taking souls today!", "They don't know you son!"], roast: ["You're really gonna bench yourself for TikTok?", "Don't stop when you're tired, stop when you're DONE!"], praise: ["STAY HARD! That's how discipline is built!"] },
     reason: "Why are you giving up right now?", minimum: "15 characters minimum", journal: "Shame Log", empty: "No surrenders. Keep it that way.", level: "Level", days: "clean days", next: "Next rank", max: "Legend status", protection: "Hard Lockdown",
     ranks: ["Couch Potato", "Soul Taker", "Uncommon Mind", "Iron Will", "STAY HARD LEGEND"],
   },
   ru: {
-    voiceSound: "Голос Гоггинса", voiceOn: "ВКЛ", voiceOff: "ВЫКЛ", voiceUnavailable: "Голос недоступен в этом браузере",
     coach: "Мини-Гоггинс", moods: { normal: "В строю", roast: "Без оправданий", praise: "Заслужил уважение" },
     quotes: { normal: ["Кто будет тащить лодки?!", "Сегодня забираем души!", "Они тебя не знают, сынок!"], roast: ["Ты правда сдашься ради TikTok?", "Не останавливайся, когда устал. Остановись, когда ЗАКОНЧИЛ!"], praise: ["БУДЬ ЖЁСТКИМ! Вот так строится дисциплина!"] },
     reason: "Почему ты сдаёшься прямо сейчас?", minimum: "Минимум 15 символов", journal: "Дневник Позора", empty: "Ни одной капитуляции. Так держать.", level: "Уровень", days: "дней дисциплины", next: "Следующий ранг", max: "Статус легенды", protection: "Жёсткая блокировка",

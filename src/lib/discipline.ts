@@ -31,7 +31,7 @@ export function getLevel(days: number, language: AppLanguage) {
   const starts = [0, 3, 7, 14, 30];
   let index = 0;
   for (let i = starts.length - 1; i >= 0; i--) {
-    if (safeDays >= starts[i]) { index = i; break; }
+    if (safeDays >= starts[i]!) { index = i; break; }
   }
   const start = starts[index] ?? 0;
   const next = starts[index + 1];

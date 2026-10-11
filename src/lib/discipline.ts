@@ -29,7 +29,10 @@ export const disciplineCopy = {
 export function getLevel(days: number, language: AppLanguage) {
   const safeDays = Math.max(0, Math.floor(days));
   const starts = [0, 3, 7, 14, 30];
-  const index = starts.findLastIndex((start) => safeDays >= start);
+  let index = 0;
+  for (let i = starts.length - 1; i >= 0; i--) {
+    if (safeDays >= starts[i]) { index = i; break; }
+  }
   const start = starts[index] ?? 0;
   const next = starts[index + 1];
   return { level: index + 1, rank: disciplineCopy[language].ranks[index], next, progress: next === undefined ? 100 : Math.min(100, (safeDays - start) / (next - start) * 100) };

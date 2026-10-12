@@ -12,6 +12,8 @@ import { classifyLimitChange, getRoastCopy, pickPhrase, praisePhrases, type AppL
 import { t } from "@/lib/i18n";
 import { loadState, saveState } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { DetoxTimer } from "@/components/detox-timer";
+import { DETOX_SECONDS, detoxClock, detoxCopy, startDetox, type DetoxSession, type DetoxStatus } from "@/lib/detox";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -57,6 +59,11 @@ function StayHard() {
   const [shameLog, setShameLog] = useState<JournalEntry[]>([]);
   const [streakDay, setStreakDay] = useState("");
   const [streakEligible, setStreakEligible] = useState(true);
+  const [detoxSession, setDetoxSession] = useState<DetoxSession | null>(null);
+  const [detoxStatus, setDetoxStatus] = useState<DetoxStatus>("idle");
+  const [now, setNow] = useState(0);
+  const [focusSeconds, setFocusSeconds] = useState(0);
+  const [focusDay, setFocusDay] = useState("");
   const s = t(language);
   const d = disciplineCopy[language];
 
@@ -71,8 +78,13 @@ function StayHard() {
       if (typeof saved.streak === "number") setStreak(saved.streak);
       if (typeof saved.blocks === "number") setBlocks(saved.blocks);
       if (saved.shameLog) setShameLog(saved.shameLog);
+      setDetoxSession(saved.detoxSession ?? null);
+      setDetoxStatus(saved.detoxStatus ?? "idle");
     }
     const today = dayKey();
+    setNow(Date.now());
+    setFocusDay(today);
+    setFocusSeconds(saved?.focusDay === today ? saved.focusSeconds ?? 0 : 0);
     const updated = advanceStreak(saved?.streak ?? 0, saved?.streakDay ?? today, today, saved?.lockdown ?? true, saved?.streakEligible ?? true);
     setStreak(updated.streak);
     setStreakDay(updated.day);
@@ -81,8 +93,46 @@ function StayHard() {
   }, []);
 
   useEffect(() => {
-    if (hydrated) saveState({ apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible });
-  }, [hydrated, apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible]);
+    if (hydrated) saveState({ apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, detoxSession, detoxStatus, focusSeconds, focusDay });
+  }, [hydrated, apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, detoxSession, detoxStatus, focusSeconds, focusDay]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const tick = () => {
+      setNow(Date.now());
+      const today = dayKey();
+      if (today !== focusDay) { setFocusDay(today); setFocusSeconds(0); }
+    };
+    const timer = setInterval(tick, 1000);
+    window.addEventListener("focus", tick);
+    return () => { clearInterval(timer); window.removeEventListener("focus", tick); };
+  }, [hydrated, focusDay]);
+
+  useEffect(() => {
+    if (!hydrated || !detoxSession || !detoxClock(detoxSession, now).complete) return;
+    setDetoxSession(null);
+    setDetoxStatus("completed");
+    setFocusSeconds((v) => v + DETOX_SECONDS);
+    setCoachMood("praise");
+    toast.success(detoxCopy[language].completed);
+  }, [hydrated, detoxSession, now, language]);
+
+  const beginDetox = () => {
+    if (!hydrated) return;
+    const time = Date.now();
+    setNow(time); setDetoxSession(startDetox(time)); setDetoxStatus("active"); setCoachMood("normal");
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      try { navigator.vibrate?.([80, 40, 80]); } catch { /* Optional browser capability. */ }
+    }
+  };
+  const abortDetox = () => {
+    if (!detoxSession) return;
+    if (detoxClock(detoxSession, Date.now()).complete) { setNow(Date.now()); return; }
+    setDetoxSession(null); setDetoxStatus("aborted"); setCoachMood("roast");
+    toast.error(detoxCopy[language].aborted);
+  };
+  const cleanSeconds = focusSeconds + detoxClock(detoxSession, now).elapsed;
+  const detoxQuote = detoxStatus === "idle" ? undefined : detoxCopy[language].quote[detoxStatus];
 
   useEffect(() => {
     const timer = setInterval(() => setCoachIndex((i) => i + 1), 12000);
@@ -178,6 +228,7 @@ function StayHard() {
     setStreakDay(dayKey());
     setStreakEligible(true);
     setCoachMood("normal");
+    setDetoxSession(null); setDetoxStatus("idle"); setFocusSeconds(0); setFocusDay(dayKey());
     toast(s.resetDone);
   };
 
@@ -199,7 +250,7 @@ function StayHard() {
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-background">
       <div className="contents" inert={!!roast}>
-      <header className="flex items-center justify-between border-b border-border px-5 py-4">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-5 py-4">
         <span className="font-display text-3xl tracking-wide">STAY<span className="text-primary text-glow">HARD</span></span>
         <span className={cn("text-[10px] font-extrabold uppercase tracking-widest", lockdown ? "text-primary" : "text-muted-foreground")}>
           {lockdown ? s.active : s.off}
@@ -210,10 +261,11 @@ function StayHard() {
         {tab === "dashboard" && (
           <>
             <div className="border-l-4 border-primary bg-card p-4 text-sm font-extrabold uppercase">{s.quote}</div>
-            <DisciplineCoach language={language} mood={coachMood} phraseIndex={coachIndex} />
-            <LevelProgress streak={streak} language={language} />
+            <DetoxTimer session={detoxSession} status={detoxStatus} now={now} language={language} onStart={beginDetox} onAbort={abortDetox} />
+            <DisciplineCoach language={language} mood={detoxStatus === "aborted" ? "roast" : detoxStatus === "completed" ? "praise" : coachMood} phraseIndex={coachIndex} quote={detoxQuote} />
+            <LevelProgress streak={streak} language={language} cleanSeconds={cleanSeconds} />
             <div className="hard-grid border border-border bg-card p-6">
-              <div className="font-display text-7xl leading-none text-glow">0M</div>
+              <div className="font-display text-7xl leading-none text-glow">{Math.floor(focusSeconds / 60)}M</div>
               <div className="mt-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">{s.reclaimed}</div>
               <div className="mt-4 h-1.5 bg-muted"><div className="h-full w-0 bg-primary red-glow" /></div>
               <div className="mt-2 text-[11px] uppercase text-muted-foreground">{s.goal}: 2H 30M</div>
@@ -281,7 +333,7 @@ function StayHard() {
         {tab === "stats" && (
           <>
             <h2 className="font-display text-4xl">{s.statsTitle}</h2>
-            <LevelProgress streak={streak} language={language} />
+            <LevelProgress streak={streak} language={language} cleanSeconds={cleanSeconds} />
             <div className="grid grid-cols-2 gap-3">
               {[["0M", s.totalReclaimed], [String(streak).padStart(2, "0"), s.streak], [String(blocks), s.blocks], ["0%", s.screen]].map(([v, l]) => (
                 <div key={l} className="border border-border bg-card p-4">

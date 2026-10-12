@@ -1,0 +1,29 @@
+import { OctagonX, ShieldCheck, Timer, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { detoxClock, detoxCopy, type DetoxSession, type DetoxStatus } from "@/lib/detox";
+import type { AppLanguage } from "@/lib/roast-mode";
+import { cn } from "@/lib/utils";
+
+export function DetoxTimer({ session, status, now, language, onStart, onAbort }: { session: DetoxSession | null; status: DetoxStatus; now: number; language: AppLanguage; onStart: () => void; onAbort: () => void }) {
+  const copy = detoxCopy[language];
+  const clock = detoxClock(session, now);
+  const active = session !== null;
+  const remaining = status === "completed" ? 0 : clock.remaining;
+  const time = [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60].map((n) => String(n).padStart(2, "0")).join(":");
+  return <section aria-label={copy.title} className={cn("border-y border-primary/40 py-5", active && "detox-pulse")}>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+      <h2 className="min-w-0 font-display text-2xl uppercase">{copy.title}</h2>
+      <Timer className="size-5 shrink-0 text-primary" />
+    </div>
+    <p role="status" className="mt-2 text-xs font-extrabold uppercase text-primary">{copy[status]}</p>
+    <div className="my-4 text-center">
+      <div role="timer" aria-label={copy.remaining} className="font-display text-6xl leading-none tabular-nums text-glow">{time}</div>
+      <p className="mt-2 text-[10px] font-bold uppercase text-muted-foreground">{copy.remaining}</p>
+    </div>
+    <progress value={status === "completed" ? 100 : clock.progress} max={100} aria-label={copy.progress} className="mb-4 h-2 w-full overflow-hidden bg-muted [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary" />
+    <Button onClick={active ? onAbort : onStart} variant={active ? "outline" : "default"} className={cn("h-12 w-full whitespace-normal px-3 text-sm font-extrabold uppercase", active && "border-primary/60 text-primary")}>
+      {active ? <OctagonX className="size-4 shrink-0" /> : status === "completed" ? <ShieldCheck className="size-4 shrink-0" /> : <Zap className="size-4 shrink-0" />}
+      {active ? copy.abort : copy.start}
+    </Button>
+  </section>;
+}

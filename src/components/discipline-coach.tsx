@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { detoxCopy, rankProgress } from "@/lib/detox";
 
 const avatars = { normal: normalAvatar, roast: roastAvatar, praise: praiseAvatar };
-export function DisciplineCoach({ language, mood, phraseIndex, quote }: { language: AppLanguage; mood: CoachMood; phraseIndex: number; quote?: string }) {
+export function DisciplineCoach({ language, mood, phraseIndex, quote }: { language: AppLanguage; mood: CoachMood; phraseIndex: number; quote?: string | undefined }) {
   const copy = disciplineCopy[language];
   const Icon = mood === "praise" ? Trophy : mood === "roast" ? Flame : ShieldCheck;
   return <section aria-label={copy.coach} className="border-y border-border py-4">

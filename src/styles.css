@@ -63,6 +63,15 @@
   background-size: 24px 24px;
 }
 
+@keyframes detox-pulse {
+  0%, 100% { border-color: color-mix(in oklab, var(--primary) 35%, transparent); }
+  50% { border-color: var(--primary); }
+}
+@utility detox-pulse {
+  animation: detox-pulse 2s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+
 @theme inline {
   --font-sans: "Manrope", sans-serif;
   --font-display: "Bebas Neue", sans-serif;

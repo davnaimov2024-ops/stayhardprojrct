@@ -4,6 +4,6 @@
 - [x] Test rules and verify the full bilingual surrender/reload flow.
 - [x] Replace speech synthesis with MP3 clips (roast/praise/boats) behind the voice adapter and the persisted sound toggle.
 - [x] Audio and service-worker registration removed at user request; audio checks no longer apply.
-- [ ] Add persistent two-hour Hard Detox countdown and abort/completion reactions.
-- [ ] Integrate interactive rank progress and clean-hour tracking.
-- [ ] Test timer rules and verify start, reload, abort and completion through the dashboard.
+- [x] Add persistent two-hour Hard Detox countdown and abort/completion reactions.
+- [x] Integrate interactive rank progress and clean-hour tracking.
+- [x] Test timer rules and verify start, reload, abort and completion through the dashboard.

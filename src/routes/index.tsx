@@ -1,13 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BarChart3, Flame, LayoutGrid, Plus, RotateCcw, Settings, Shield, Wind, Zap } from "lucide-react";
+import { BarChart3, Flame, LayoutGrid, RotateCcw, Settings, Shield, Wind, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { RoastOverlay } from "@/components/roast-overlay";
 import { DisciplineCoach, LevelProgress } from "@/components/discipline-coach";
 import { advanceStreak, dayKey, disciplineCopy, journalEntrySchema, type CoachMood, type JournalEntry } from "@/lib/discipline";
-import { z } from "zod";
+import { AppBlocker, BlockerSummary } from "@/components/app-blocker";
+import { BlockerWarning } from "@/components/blocker-warning";
+import { blockerCopy, blockerSecondsLeft, createBlockerTarget, isTargetBlocked, startBlockerChallenge, type BlockerChallenge, type BlockerTarget } from "@/lib/blocker";
 import { classifyLimitChange, getRoastCopy, pickPhrase, praisePhrases, type AppLanguage, type RoastTrigger } from "@/lib/roast-mode";
 import { t } from "@/lib/i18n";
 import { loadState, saveState } from "@/lib/storage";
@@ -30,13 +32,14 @@ export const Route = createFileRoute("/")({
 });
 
 type Tab = "dashboard" | "apps" | "stats" | "settings";
-interface AppItem { id: string; name: string; mark: string; limit: number; enabled: boolean }
+type AppItem = BlockerTarget;
 
 const INITIAL_APPS: AppItem[] = [
   { id: "tt", name: "TikTok", mark: "TT", limit: 15, enabled: true },
   { id: "ig", name: "Instagram", mark: "IG", limit: 30, enabled: true },
   { id: "yt", name: "YouTube Shorts", mark: "YT", limit: 15, enabled: true },
   { id: "x", name: "Twitter/X", mark: "X", limit: 60, enabled: false },
+  { id: "gaming", name: "Gaming sites", mark: "GS", limit: 30, enabled: false },
 ];
 const LIMITS = [5, 15, 30, 45, 60];
 
@@ -49,7 +52,7 @@ function StayHard() {
   const [roast, setRoast] = useState<{ trigger: RoastTrigger; appName: string; onPass?: () => void } | null>(null);
   const [intervention, setIntervention] = useState(false);
   const [surrenders, setSurrenders] = useState(0);
-  const [newApp, setNewApp] = useState("");
+  const [blockerChallenge, setBlockerChallenge] = useState<BlockerChallenge | null>(null);
   const [streak, setStreak] = useState(0);
   const [blocks, setBlocks] = useState(0);
   const [phraseIdx, setPhraseIdx] = useState(0);
@@ -78,6 +81,7 @@ function StayHard() {
       if (typeof saved.streak === "number") setStreak(saved.streak);
       if (typeof saved.blocks === "number") setBlocks(saved.blocks);
       if (saved.shameLog) setShameLog(saved.shameLog);
+      setBlockerChallenge(saved.blockerChallenge ?? null);
       setDetoxSession(saved.detoxSession ?? null);
       setDetoxStatus(saved.detoxStatus ?? "idle");
     }
@@ -93,8 +97,8 @@ function StayHard() {
   }, []);
 
   useEffect(() => {
-    if (hydrated) saveState({ apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, detoxSession, detoxStatus, focusSeconds, focusDay });
-  }, [hydrated, apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, detoxSession, detoxStatus, focusSeconds, focusDay]);
+    if (hydrated) saveState({ apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, detoxSession, detoxStatus, focusSeconds, focusDay, blockerChallenge });
+  }, [hydrated, apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, detoxSession, detoxStatus, focusSeconds, focusDay, blockerChallenge]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -232,12 +236,22 @@ function StayHard() {
     toast(s.resetDone);
   };
 
-  const addApp = () => {
-    const parsed = z.string().trim().min(1).max(100).safeParse(newApp);
-    if (!parsed.success || apps.length >= 200) return;
-    const name = parsed.data;
-    setApps((p) => [...p, { id: Date.now().toString(), name, mark: name.slice(0, 2).toUpperCase(), limit: 15, enabled: true }]);
-    setNewApp("");
+  const addApp = (name: string) => {
+    const target = createBlockerTarget(name, apps, crypto.randomUUID());
+    if (!target) return false;
+    setApps((previous) => [...previous, target]);
+    return true;
+  };
+
+  const accessTarget = (target: BlockerTarget) => {
+    if (!hydrated || blockerChallenge) return;
+    if (!isTargetBlocked(lockdown, target)) {
+      toast(`${target.name} · ${blockerCopy[language].available}`);
+      return;
+    }
+    setBlockerChallenge(startBlockerChallenge(target.name, Date.now()));
+    setBlocks((value) => value + 1);
+    setCoachMood("roast");
   };
 
   const tabs: { id: Tab; icon: typeof Shield }[] = [
@@ -249,7 +263,7 @@ function StayHard() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-background">
-      <div className="contents" inert={!!roast}>
+      <div className="contents" inert={!!roast || !!blockerChallenge}>
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-5 py-4">
         <span className="font-display text-3xl tracking-wide">STAY<span className="text-primary text-glow">HARD</span></span>
         <span className={cn("text-[10px] font-extrabold uppercase tracking-widest", lockdown ? "text-primary" : "text-muted-foreground")}>
@@ -262,6 +276,7 @@ function StayHard() {
           <>
             <div className="border-l-4 border-primary bg-card p-4 text-sm font-extrabold uppercase">{s.quote}</div>
             <DetoxTimer session={detoxSession} status={detoxStatus} now={now} language={language} onStart={beginDetox} onAbort={abortDetox} />
+            <BlockerSummary targets={apps} lockdown={lockdown} language={language} onManage={() => setTab("apps")} />
             <DisciplineCoach language={language} mood={detoxStatus === "aborted" ? "roast" : detoxStatus === "completed" ? "praise" : coachMood} phraseIndex={coachIndex} quote={detoxQuote} />
             <LevelProgress streak={streak} language={language} cleanSeconds={cleanSeconds} />
             <div className="hard-grid border border-border bg-card p-6">
@@ -275,7 +290,7 @@ function StayHard() {
                 <div className="text-sm font-extrabold uppercase">{s.lockdown}</div>
                 <div className={cn("text-xs font-bold", lockdown ? "text-primary" : "text-muted-foreground")}>{lockdown ? s.active : s.off}</div>
               </div>
-              <Switch checked={lockdown} onCheckedChange={toggleLockdown} />
+              <Switch aria-label={s.lockdown} checked={lockdown} onCheckedChange={toggleLockdown} />
             </div>
             <Button onClick={simulateBreach} variant="outline" className="h-12 w-full font-extrabold uppercase">
               <Zap className="size-4" /> {s.simulate}
@@ -284,50 +299,7 @@ function StayHard() {
         )}
 
         {tab === "apps" && (
-          <>
-            <h2 className="font-display text-4xl">{s.appsTitle}</h2>
-            <p className="text-xs text-muted-foreground">{s.appsHint}</p>
-            {apps.map((app) => (
-              <div key={app.id} className="space-y-3 border border-border bg-card p-4">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-10 items-center justify-center bg-secondary font-display text-lg text-primary">{app.mark}</span>
-                  <span className="flex-1 font-bold">{app.name}</span>
-                  <Switch checked={app.enabled} onCheckedChange={() => toggleApp(app.id)} />
-                </div>
-                <div className="flex items-center justify-between text-xs uppercase text-muted-foreground">
-                  <span>{s.dailyLimit}</span>
-                  <span className="font-extrabold text-foreground">{app.limit} {s.min}</span>
-                </div>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {LIMITS.map((l) => (
-                    <Button
-                      key={l}
-                      variant="outline"
-                      onClick={() => setLimit(app.id, l)}
-                      className={cn(
-                        "h-9 border px-0 text-xs font-extrabold transition-colors",
-                        app.limit === l ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {l}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <div className="flex gap-2">
-              <input
-                value={newApp}
-                maxLength={100}
-                aria-label={s.appName}
-                onChange={(e) => setNewApp(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && addApp()}
-                placeholder={s.appName}
-                className="flex-1 border border-border bg-card px-3 text-sm outline-none focus:border-primary"
-              />
-              <Button onClick={addApp} aria-label={s.addApp}><Plus className="size-4" /> {s.add}</Button>
-            </div>
-          </>
+          <AppBlocker targets={apps} lockdown={lockdown} language={language} onLockdown={toggleLockdown} onToggle={toggleApp} onAccess={accessTarget} onAdd={addApp} onLimit={setLimit} limits={LIMITS} />
         )}
 
         {tab === "stats" && (
@@ -408,6 +380,10 @@ function StayHard() {
       </nav>
       </div>
 
+      {blockerChallenge && <BlockerWarning challenge={blockerChallenge} language={language} onComplete={() => {
+        if (blockerSecondsLeft(blockerChallenge, Date.now()) > 0) return;
+        setBlockerChallenge(null); setCoachMood("praise");
+      }} />}
       {intervention && <Intervention language={language} onClose={() => setIntervention(false)} />}
       {roast && (
         <RoastOverlay

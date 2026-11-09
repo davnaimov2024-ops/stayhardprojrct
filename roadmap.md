@@ -7,3 +7,6 @@
 - [x] Add persistent two-hour Hard Detox countdown and abort/completion reactions.
 - [x] Integrate interactive rank progress and clean-hour tracking.
 - [x] Test timer rules and verify start, reload, abort and completion through the dashboard.
+- [x] Add a dedicated bilingual blocker with shared target controls and master lockdown.
+- [x] Enforce blocked in-app clicks with a persistent mandatory 10-second warning.
+- [x] Test blocker rules and verify custom targets, lockdown, warning and reload.

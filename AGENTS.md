@@ -15,3 +15,4 @@
 - Keep coach localization, journal validation and streak progression in the browser-safe discipline domain module, with reusable coach and rank views, so rules are shared by UI, persistence and tests.
 - Keep the coach silent with no audio adapters or playback handlers, as requested.
 - Keep detox timing and validation in a browser-safe domain module and use a persisted deadline rather than decrementing stored seconds, so reloads and background tabs retain accurate time; completed focus hours supplement progress but never replace clean-day rank thresholds.
+- Keep blocker target validation and cooldown rules in a browser-safe domain module, sharing the existing app list and lockdown state; persist active warning deadlines and isolate their mandatory fullscreen presentation so reload cannot bypass the challenge. Blocking applies only to interactions inside StayHard, never external device traffic.

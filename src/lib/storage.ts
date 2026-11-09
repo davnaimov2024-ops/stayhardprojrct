@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { journalEntrySchema } from "./discipline";
 import { detoxSessionSchema } from "./detox";
+import { blockerChallengeSchema, blockerTargetSchema } from "./blocker";
 const KEY = "stayhard:state:v1";
 const stateSchema = z.object({
-  apps: z.array(z.object({ id: z.string().min(1).max(100), name: z.string().min(1).max(100), mark: z.string().max(100), limit: z.number().int().min(5).max(60), enabled: z.boolean() })).max(200).optional(),
+  apps: z.array(blockerTargetSchema).max(200).optional(),
+  blockerChallenge: blockerChallengeSchema.nullable().optional(),
   lockdown: z.boolean().optional(), roastMode: z.boolean().optional(), language: z.enum(["en", "ru"]).optional(),
   surrenders: z.number().int().nonnegative().optional(), streak: z.number().int().nonnegative().optional(), blocks: z.number().int().nonnegative().optional(),
   shameLog: z.array(journalEntrySchema).optional(),

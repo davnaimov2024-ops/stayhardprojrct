@@ -249,6 +249,7 @@ function StayHard() {
       toast(`${target.name} · ${blockerCopy[language].available}`);
       return;
     }
+    toast.dismiss();
     setBlockerChallenge(startBlockerChallenge(target.name, Date.now()));
     setBlocks((value) => value + 1);
     setCoachMood("roast");

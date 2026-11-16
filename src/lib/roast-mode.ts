@@ -44,18 +44,18 @@ export const roastPhrases = {
 } as const satisfies Record<AppLanguage, readonly string[]>;
 
 export const praisePhrases = {
-  en: ["Respect! Limit tightened", "Stay hard! Solid discipline", "Building real focus.", "Less digital garbage, more real progress."],
-  ru: ["Красава! Лимит закручен", "Респект за дисциплину!", "Характер ковётся здесь.", "Минус время на мусор — плюс к делу."],
+  en: ["Respect! Blocking time increased", "Stay hard! Solid discipline", "Building real focus.", "Less digital garbage, more real progress."],
+  ru: ["Красава! Время блокировки увеличено", "Респект за дисциплину!", "Характер ковётся здесь.", "Минус время на мусор — плюс к делу."],
 } as const satisfies Record<AppLanguage, readonly string[]>;
 
 export function pickPhrase(list: readonly string[], index: number) {
   return list[((index % list.length) + list.length) % list.length];
 }
 
-/** Raising a limit or disabling a block relaxes the rules; lowering tightens them. */
+/** Longer blocking earns praise; shortening blocking triggers a roast. */
 export function classifyLimitChange(from: number, to: number): "roast" | "praise" | "none" {
-  if (to > from) return "roast";
-  if (to < from) return "praise";
+  if (to > from) return "praise";
+  if (to < from) return "roast";
   return "none";
 }
 

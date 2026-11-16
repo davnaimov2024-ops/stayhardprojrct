@@ -10,4 +10,4 @@
 - [x] Add a dedicated bilingual blocker with shared target controls and master lockdown.
 - [x] Enforce blocked in-app clicks with a persistent mandatory 10-second warning.
 - [x] Test blocker rules and verify custom targets, lockdown, warning and reload.
-- [ ] Add No Mercy mode with persisted session protection, locked abort and reset; test and verify reload and completion.
+- [x] Add No Mercy mode with persisted session protection, locked abort and reset; test and verify reload and completion.

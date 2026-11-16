@@ -56,7 +56,7 @@ describe("Roast Mode", () => {
 
 
 describe("Limit changes", () => {
-  it("roasts when raising 15 to 45", () => expect(classifyLimitChange(15, 45)).toBe("roast"));
-  it("praises when lowering 45 to 15", () => expect(classifyLimitChange(45, 15)).toBe("praise"));
+  it("praises when increasing blocking time from 15 to 45 minutes", () => expect(classifyLimitChange(15, 45)).toBe("praise"));
+  it("roasts when decreasing blocking time from 45 to 15 minutes", () => expect(classifyLimitChange(45, 15)).toBe("roast"));
   it("does nothing when unchanged", () => expect(classifyLimitChange(30, 30)).toBe("none"));
 });

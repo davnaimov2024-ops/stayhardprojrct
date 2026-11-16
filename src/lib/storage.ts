@@ -11,6 +11,7 @@ const stateSchema = z.object({
   shameLog: z.array(journalEntrySchema).optional(),
   streakDay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), streakEligible: z.boolean().optional(),
   detoxSession: detoxSessionSchema.nullable().optional(),
+  noMercy: z.boolean().optional(),
   detoxStatus: z.enum(["idle", "active", "aborted", "completed"]).optional(),
   focusSeconds: z.number().int().nonnegative().optional(), focusDay: z.string().optional(),
 });

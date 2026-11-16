@@ -1,8 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { DETOX_SECONDS, detoxClock, detoxSessionSchema, rankProgress, startDetox } from "@/lib/detox";
+import { DETOX_SECONDS, detoxClock, detoxSessionSchema, isDetoxCancellationLocked, rankProgress, startDetox } from "@/lib/detox";
 import { loadState, saveState } from "@/lib/storage";
 
 describe("Hard Detox", () => {
+  it("blocks early cancellation for the entire No Mercy session", () => {
+    const session = startDetox(1000, true);
+    expect(isDetoxCancellationLocked(session, 1000)).toBe(true);
+    expect(isDetoxCancellationLocked(session, 7200999)).toBe(true);
+    expect(isDetoxCancellationLocked(session, 7201000)).toBe(false);
+  });
+  it("keeps normal and legacy sessions abortable", () => {
+    expect(isDetoxCancellationLocked(startDetox(1000), 2000)).toBe(false);
+    expect(isDetoxCancellationLocked({ startedAt: 1000, endsAt: 7201000 }, 2000)).toBe(false);
+    expect(isDetoxCancellationLocked(null, 2000)).toBe(false);
+  });
+  it("retains No Mercy cancellation protection and preference after reload", () => {
+    const session = startDetox(1000, true);
+    saveState({ detoxSession: session, detoxStatus: "active", noMercy: true });
+    const saved = loadState();
+    expect(saved?.noMercy).toBe(true);
+    expect(saved?.detoxSession).toEqual(session);
+    expect(isDetoxCancellationLocked(saved?.detoxSession ?? null, 3601000)).toBe(true);
+  });
   it("starts a two-hour 7200-second countdown", () => {
     const session = startDetox(1000);
     expect(DETOX_SECONDS).toBe(7200);

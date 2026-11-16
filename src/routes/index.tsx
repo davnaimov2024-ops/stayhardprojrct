@@ -15,7 +15,7 @@ import { t } from "@/lib/i18n";
 import { loadState, saveState } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { DetoxTimer } from "@/components/detox-timer";
-import { DETOX_SECONDS, detoxClock, detoxCopy, startDetox, type DetoxSession, type DetoxStatus } from "@/lib/detox";
+import { DETOX_SECONDS, detoxClock, detoxCopy, isDetoxCancellationLocked, noMercyCopy, startDetox, type DetoxSession, type DetoxStatus } from "@/lib/detox";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -64,6 +64,7 @@ function StayHard() {
   const [streakEligible, setStreakEligible] = useState(true);
   const [detoxSession, setDetoxSession] = useState<DetoxSession | null>(null);
   const [detoxStatus, setDetoxStatus] = useState<DetoxStatus>("idle");
+  const [noMercy, setNoMercy] = useState(false);
   const [now, setNow] = useState(0);
   const [focusSeconds, setFocusSeconds] = useState(0);
   const [focusDay, setFocusDay] = useState("");
@@ -84,6 +85,7 @@ function StayHard() {
       setBlockerChallenge(saved.blockerChallenge ?? null);
       setDetoxSession(saved.detoxSession ?? null);
       setDetoxStatus(saved.detoxStatus ?? "idle");
+      setNoMercy(saved.noMercy ?? false);
     }
     const today = dayKey();
     setNow(Date.now());
@@ -97,8 +99,8 @@ function StayHard() {
   }, []);
 
   useEffect(() => {
-    if (hydrated) saveState({ apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, detoxSession, detoxStatus, focusSeconds, focusDay, blockerChallenge });
-  }, [hydrated, apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, detoxSession, detoxStatus, focusSeconds, focusDay, blockerChallenge]);
+    if (hydrated) saveState({ apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, detoxSession, detoxStatus, noMercy, focusSeconds, focusDay, blockerChallenge });
+  }, [hydrated, apps, lockdown, roastMode, language, surrenders, streak, blocks, shameLog, streakDay, streakEligible, detoxSession, detoxStatus, noMercy, focusSeconds, focusDay, blockerChallenge]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -122,15 +124,15 @@ function StayHard() {
   }, [hydrated, detoxSession, now, language]);
 
   const beginDetox = () => {
-    if (!hydrated) return;
+    if (!hydrated || detoxSession) return;
     const time = Date.now();
-    setNow(time); setDetoxSession(startDetox(time)); setDetoxStatus("active"); setCoachMood("normal");
+    setNow(time); setDetoxSession(startDetox(time, noMercy)); setDetoxStatus("active"); setCoachMood("normal");
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       try { navigator.vibrate?.([80, 40, 80]); } catch { /* Optional browser capability. */ }
     }
   };
   const abortDetox = () => {
-    if (!detoxSession) return;
+    if (!detoxSession || isDetoxCancellationLocked(detoxSession, Date.now())) return;
     if (detoxClock(detoxSession, Date.now()).complete) { setNow(Date.now()); return; }
     setDetoxSession(null); setDetoxStatus("aborted"); setCoachMood("roast");
     toast.error(detoxCopy[language].aborted);
@@ -225,6 +227,7 @@ function StayHard() {
   };
 
   const resetProgress = () => {
+    if (!hydrated || isDetoxCancellationLocked(detoxSession, Date.now())) return;
     setStreak(0);
     setBlocks(0);
     setSurrenders(0);
@@ -276,7 +279,7 @@ function StayHard() {
         {tab === "dashboard" && (
           <>
             <div className="border-l-4 border-primary bg-card p-4 text-sm font-extrabold uppercase">{s.quote}</div>
-            <DetoxTimer session={detoxSession} status={detoxStatus} now={now} language={language} onStart={beginDetox} onAbort={abortDetox} />
+            <DetoxTimer session={detoxSession} status={detoxStatus} now={now} language={language} noMercy={noMercy} hydrated={hydrated} onNoMercyChange={(enabled) => { if (hydrated && !detoxSession) setNoMercy(enabled); }} onStart={beginDetox} onAbort={abortDetox} />
             <BlockerSummary targets={apps} lockdown={lockdown} language={language} onManage={() => setTab("apps")} />
             <DisciplineCoach language={language} mood={detoxStatus === "aborted" ? "roast" : detoxStatus === "completed" ? "praise" : coachMood} phraseIndex={coachIndex} quote={detoxQuote} />
             <LevelProgress streak={streak} language={language} cleanSeconds={cleanSeconds} />
@@ -359,9 +362,10 @@ function StayHard() {
             <div className="border border-border bg-card p-4">
               <div className="mb-1 text-sm font-extrabold uppercase">{s.reset}</div>
               <p className="mb-3 text-xs text-muted-foreground">{s.resetHint}</p>
-              <Button variant="outline" onClick={resetProgress} className="h-12 w-full font-extrabold uppercase">
+              <Button variant="outline" disabled={!hydrated || isDetoxCancellationLocked(detoxSession, now)} onClick={resetProgress} className="h-12 w-full font-extrabold uppercase">
                 <RotateCcw className="size-4" /> {s.reset}
               </Button>
+              {isDetoxCancellationLocked(detoxSession, now) && <p className="mt-2 text-xs text-primary">{noMercyCopy[language].resetLocked}</p>}
             </div>
           </>
         )}

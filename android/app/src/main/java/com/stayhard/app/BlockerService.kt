@@ -5,6 +5,8 @@ import android.app.KeyguardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -32,6 +34,8 @@ class BlockerService : AccessibilityService() {
             "$YOUTUBE:id/reel_player_page_container",
             "$YOUTUBE:id/reel_watch_player",
         )
+        private val BAR_HINTS = listOf("url", "address", "omnibar", "location", "search")
+
         private val REELS_IDS = listOf(
             "$INSTAGRAM:id/clips_viewer_view_pager",
             "$INSTAGRAM:id/clips_viewer_container",
@@ -48,6 +52,9 @@ class BlockerService : AccessibilityService() {
     }
 
     private val handler = Handler(Looper.getMainLooper())
+    private var browsers: Set<String> = emptySet()
+    private var browsersAt = 0L
+    private var lastAdultAt = 0L
     private var lastTick = 0L
     private var lastBlockAt = 0L
     private var lastBackAt = 0L
@@ -102,6 +109,11 @@ class BlockerService : AccessibilityService() {
         val pkg = root.packageName?.toString() ?: return
         if (pkg == packageName) return
 
+        if (Store.adultFilter(this) && pkg in browserPackages() && showsAdult(root)) {
+            blockAdult(pkg)
+            return
+        }
+
         val target = Store.targets(this).firstOrNull { it.enabled && it.pkg == pkg }
         if (target != null) {
             if (Store.isNight(this)) {
@@ -136,6 +148,73 @@ class BlockerService : AccessibilityService() {
         lastBackAt = now
         performGlobalAction(GLOBAL_ACTION_BACK)
         Toast.makeText(this, "$what заблокированы. STAY HARD.", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Every installed app that opens ordinary web links, refreshed every 10 minutes. */
+    private fun browserPackages(): Set<String> {
+        val now = SystemClock.elapsedRealtime()
+        if (browsers.isNotEmpty() && now - browsersAt < 600_000L) return browsers
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/"))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+        browsers = packageManager.queryIntentActivities(view, PackageManager.MATCH_ALL)
+            .map { it.activityInfo.packageName }
+            .filter { it != packageName }
+            .toSet()
+        browsersAt = now
+        return browsers
+    }
+
+    /**
+     * Looks at the browser's address bar and search fields: views whose id
+     * mentions url/address/omnibar/location/search, plus any text input.
+     * Breadth-first with a cap, since the toolbar sits near the top of the tree.
+     */
+    private fun showsAdult(root: AccessibilityNodeInfo): Boolean {
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        var seen = 0
+        while (queue.isNotEmpty() && seen < 500) {
+            val node = queue.removeFirst()
+            seen++
+            val id = node.viewIdResourceName?.lowercase() ?: ""
+            val cls = node.className?.toString() ?: ""
+            val isBar = cls.contains("EditText") || BAR_HINTS.any { id.contains(it) }
+            if (isBar) {
+                val text = node.text?.toString()
+                if (text != null && AdultFilter.matches(text)) return true
+            }
+            for (i in 0 until node.childCount) node.getChild(i)?.let { queue.add(it) }
+        }
+        return false
+    }
+
+    /**
+     * Replaces the page with a clean one in the same browser, so reopening the
+     * browser does not land on the same page again, then shows the stop screen.
+     */
+    private fun blockAdult(browser: String) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastAdultAt < 2_500L) return
+        lastAdultAt = now
+        Store.countAdultBlock(this)
+        performGlobalAction(GLOBAL_ACTION_BACK)
+        try {
+            startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/"))
+                    .setPackage(browser)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (e: Exception) {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        }
+        handler.postDelayed({
+            startActivity(
+                Intent(this, BlockActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .putExtra(BlockActivity.EXTRA_NAME, "браузер")
+                    .putExtra(BlockActivity.EXTRA_REASON, BlockActivity.REASON_ADULT)
+            )
+        }, 400L)
     }
 
     private fun block(target: Target, reason: String) {

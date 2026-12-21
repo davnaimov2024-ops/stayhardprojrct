@@ -19,6 +19,7 @@ class BlockActivity : Activity() {
         const val REASON_LIMIT = "limit"
         const val REASON_FULL = "full"
         const val REASON_NIGHT = "night"
+        const val REASON_ADULT = "adult"
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -65,6 +66,9 @@ class BlockActivity : Activity() {
         val (headline, body) = when (reason()) {
             REASON_NIGHT -> "НОЧЬ.\nСПАТЬ." to
                 "Ночью $name закрыт. Шортсы до утра — это минус завтрашний день. Положи телефон."
+            REASON_ADULT -> "СТОП.\nТЫ СИЛЬНЕЕ." to
+                "Это триггер, а не потребность. Он пройдёт за 10–15 минут, если не кормить его.\n\n" +
+                "Прямо сейчас: встань, выйди из комнаты, умойся холодной водой или сделай 20 отжиманий."
             REASON_FULL -> "ЗАКРЫТО.\nSTAY HARD." to
                 "$name у тебя в полном бане. Ты сам так решил, когда был в ясной голове."
             else -> "TIME IS UP.\nSTAY HARD." to
@@ -98,10 +102,14 @@ class BlockActivity : Activity() {
 
     private fun updateCountdown() {
         if (!::countdown.isInitialized) return
-        countdown.text = if (reason() == REASON_NIGHT) {
-            "Ночной режим закончится через " + Store.formatDuration(Store.msUntilNightEnd(this))
-        } else {
-            "Лимиты обнулятся через " + Store.formatDuration(Store.msUntilMidnight())
+        countdown.text = when (reason()) {
+            REASON_NIGHT ->
+                "Ночной режим закончится через " + Store.formatDuration(Store.msUntilNightEnd(this))
+            REASON_FULL ->
+                "Бан бессрочный. Снять его можно только в настройках Stay HARD — через 5 минут ожидания."
+            REASON_ADULT ->
+                "Сегодня отбито попыток: ${Store.adultBlocksToday(this)}. Каждая — это победа."
+            else -> "Лимиты обнулятся через " + Store.formatDuration(Store.msUntilMidnight())
         }
     }
 

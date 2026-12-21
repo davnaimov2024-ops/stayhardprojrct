@@ -133,6 +133,22 @@ object Store {
     fun blockReels(c: Context) = prefs(c).getBoolean("block_reels", true)
     fun setBlockReels(c: Context, v: Boolean) = prefs(c).edit().putBoolean("block_reels", v).apply()
 
+    fun adultFilter(c: Context) = prefs(c).getBoolean("adult_filter", true)
+    fun setAdultFilter(c: Context, v: Boolean) = prefs(c).edit().putBoolean("adult_filter", v).apply()
+
+    /** Blocked adult attempts today; the "u_" prefix makes it reset at midnight. */
+    fun adultBlocksToday(c: Context): Long {
+        val p = prefs(c)
+        rollDay(p)
+        return p.getLong("u_adult_blocks", 0L)
+    }
+
+    fun countAdultBlock(c: Context) {
+        val p = prefs(c)
+        rollDay(p)
+        p.edit().putLong("u_adult_blocks", p.getLong("u_adult_blocks", 0L) + 1).apply()
+    }
+
     fun nightEnabled(c: Context) = prefs(c).getBoolean("night", true)
     fun setNightEnabled(c: Context, v: Boolean) = prefs(c).edit().putBoolean("night", v).apply()
 

@@ -2,6 +2,8 @@ package com.stayhard.app
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -80,6 +82,7 @@ class MainActivity : Activity() {
         renderLockCard()
         renderTargets()
         renderExtras()
+        renderDns()
         renderBattery()
 
         content.addView(
@@ -326,6 +329,13 @@ class MainActivity : Activity() {
         }
 
         switchRow(
+            "Анти-порно фильтр",
+            "Выкидывает из браузера, если в адресе или поиске порно-сайт или запрос. " +
+                "Отбито сегодня: ${Store.adultBlocksToday(this)}.",
+            Store.adultFilter(this),
+        ) { Store.setAdultFilter(this, it) }
+
+        switchRow(
             "Без YouTube Shorts",
             "Выкидывает из Shorts, но обычные видео на YouTube смотреть можно.",
             Store.blockShorts(this),
@@ -358,6 +368,42 @@ class MainActivity : Activity() {
         hourRow("Начало ночи", start) { Store.setNightHours(this, it, end) }
         hourRow("Конец ночи", end) { Store.setNightHours(this, start, it) }
 
+        content.addView(card)
+    }
+
+    private fun renderDns() {
+        val on = AdultFilter.familyDnsOn(this)
+        val card = card(if (on) Palette.GREEN else Palette.BORDER)
+        card.addView(label("СЕМЕЙНЫЙ DNS", 13f, Palette.MUTED, bold = true))
+        if (on) {
+            card.addView(label("Включён: порно-сайты не открываются нигде на телефоне", 15f, Palette.GREEN, bold = true))
+            content.addView(card)
+            return
+        }
+        card.addView(label("Не включён", 18f, Palette.RED, bold = true))
+        card.addView(
+            label(
+                "Второй слой защиты: телефон сам перестаёт открывать порно-сайты во всех " +
+                    "браузерах и приложениях. Бесплатно, от Cloudflare.\n\n" +
+                    "1. Скопируй адрес кнопкой ниже.\n" +
+                    "2. Настройки → Подключение и общий доступ → Частный DNS-сервер " +
+                    "(или найди в поиске настроек «DNS»).\n" +
+                    "3. Выбери «Имя хоста», вставь адрес, сохрани.",
+                14f,
+            )
+        )
+        card.addView(button("Скопировать ${AdultFilter.FAMILY_DNS}", primary = false) {
+            val clip = getSystemService(ClipboardManager::class.java)
+            clip?.setPrimaryClip(ClipData.newPlainText("DNS", AdultFilter.FAMILY_DNS))
+            Toast.makeText(this, "Скопировано", Toast.LENGTH_SHORT).show()
+        })
+        card.addView(button("Открыть настройки") {
+            try {
+                startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            } catch (e: Exception) {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
+        })
         content.addView(card)
     }
 

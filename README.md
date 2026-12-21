@@ -1,5 +1,10 @@
 # Stay HARD!
 
+> **Настоящий блокировщик для Android** лежит в папке `android/`.
+> Скачать APK: https://github.com/davnaimov2024-ops/stayhardprojrct/releases/latest/download/StayHard.apk
+> Установка и настройка — в [stayhard_android_blocker.md](stayhard_android_blocker.md).
+
+
 Create a modern, clean, and aggressive-styled mobile web app dashboard (PWA style) called "StayHard" — a strict anti-dopamine digital detox app designed to forcefully break short-form video addiction (TikTok, Instagram Reels, YouTube Shorts).
 
 The design theme should be "Cyber-Minimalism / Hardcore Discipline": dark mode by default (deep pitch black #0A0A0A backgrounds, neon red or high-contrast white accents, sharp cards, and bold, uncompromising typography).

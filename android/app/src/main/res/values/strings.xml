@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Stay HARD</string>
+    <string name="service_label">Stay HARD — блокировщик</string>
+    <string name="service_description">Следит, какое приложение сейчас открыто, считает время в TikTok, YouTube, Instagram и других выбранных приложениях и закрывает их, когда дневной лимит исчерпан. Никакие данные никуда не отправляются: всё хранится только на этом телефоне.</string>
+</resources>

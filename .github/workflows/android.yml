@@ -1,0 +1,63 @@
+name: Android APK
+
+on:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.STAYHARD_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/stayhard.jks"
+            echo "STAYHARD_KEYSTORE_PATH=$RUNNER_TEMP/stayhard.jks" >> "$GITHUB_ENV"
+          else
+            echo "No private key secret; using the fixed debug key from the repo."
+          fi
+
+      - name: Build APK
+        working-directory: android
+        env:
+          STAYHARD_KEYSTORE_PASSWORD: ${{ secrets.STAYHARD_KEYSTORE_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk StayHard.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StayHard-apk
+          path: StayHard.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: "Stay HARD APK #${{ github.run_number }}"
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: StayHard.apk
+          body: |
+            Скачай StayHard.apk на Android-телефон и установи.
+            Ветка: ${{ github.ref_name }}, коммит ${{ github.sha }}.

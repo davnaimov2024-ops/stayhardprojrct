@@ -1,0 +1,389 @@
+package com.stayhard.app
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Toast
+
+/**
+ * Control panel. Anything that makes the rules stricter works at once;
+ * anything that loosens them needs the settings lock to be open, and opening
+ * it takes a five-minute wait so a 2 a.m. urge has time to pass.
+ */
+class MainActivity : Activity() {
+
+    private val handler = Handler(Looper.getMainLooper())
+    private lateinit var content: LinearLayout
+
+    private val refresher = object : Runnable {
+        override fun run() {
+            render()
+            handler.postDelayed(this, 5_000L)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Store.ensureFirstRun(this)
+        window.statusBarColor = Palette.BG
+        window.navigationBarColor = Palette.BG
+        content = vbox().apply { setPadding(dp(16), dp(24), dp(16), dp(32)) }
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Palette.BG)
+            isFillViewport = true
+            addView(content)
+        }
+        setContentView(scroll)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        handler.post(refresher)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(refresher)
+        super.onPause()
+    }
+
+    /** Runs [action] only when the settings lock is open; otherwise explains why not. */
+    private fun loosen(action: () -> Unit) {
+        if (Store.isOpen(this)) {
+            action()
+        } else {
+            Toast.makeText(
+                this,
+                "Ослабить правила можно только после 5 минут ожидания. Нажми «Хочу изменить настройки».",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+        render()
+    }
+
+    private fun render() {
+        content.removeAllViews()
+        content.addView(label("STAY HARD", 34f, Palette.RED, bold = true))
+        content.addView(label("Блокировщик залипания", 15f, Palette.MUTED))
+        content.addView(gap(20))
+
+        renderServiceCard()
+        if (Store.isNight(this) && Store.protection(this)) renderNightBanner()
+        renderToday()
+        renderLockCard()
+        renderTargets()
+        renderExtras()
+        renderBattery()
+
+        content.addView(
+            label(
+                "Блокировка работает, пока служба «Stay HARD — блокировщик» включена в Спец. " +
+                    "возможностях. Данные никуда не отправляются.",
+                12f,
+                Palette.MUTED,
+            )
+        )
+    }
+
+    private fun renderServiceCard() {
+        val enabled = BlockerService.isEnabled(this)
+        val on = enabled && Store.protection(this)
+        val card = card(if (on) Palette.GREEN else Palette.RED)
+        card.addView(
+            label(
+                if (on) "ЗАЩИТА АКТИВНА" else "ЗАЩИТА ВЫКЛЮЧЕНА",
+                20f,
+                if (on) Palette.GREEN else Palette.RED,
+                bold = true,
+            )
+        )
+
+        if (!enabled) {
+            card.addView(gap(6))
+            card.addView(
+                label(
+                    "Без этого шага приложение ничего не блокирует.\n\n" +
+                        "1. Нажми «Разрешить ограниченные настройки». Откроется «О приложении» — " +
+                        "там нажми ⋮ в правом верхнем углу → «Разрешить ограниченные настройки». " +
+                        "(Если такого пункта нет — просто вернись, на твоём телефоне он не нужен.)\n" +
+                        "2. Нажми «Включить блокировщик» → «Установленные приложения» → " +
+                        "«Stay HARD — блокировщик» → включи.",
+                    14f,
+                )
+            )
+            card.addView(button("1. Разрешить ограниченные настройки", primary = false) {
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                )
+            })
+            card.addView(button("2. Включить блокировщик") {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            })
+        } else {
+            val row = hbox().apply { setPadding(0, dp(8), 0, 0) }
+            row.addView(label("Главный рубильник", 15f))
+            row.addView(grow())
+            row.addView(toggle(Store.protection(this)) { v ->
+                if (v) {
+                    Store.setProtection(this, true)
+                    render()
+                } else {
+                    loosen { Store.setProtection(this, false) }
+                }
+            })
+            card.addView(row)
+        }
+        content.addView(card)
+    }
+
+    private fun renderNightBanner() {
+        val card = card(Palette.RED)
+        card.addView(label("НОЧНОЙ РЕЖИМ", 18f, Palette.RED, bold = true))
+        card.addView(
+            label(
+                "Все приложения из списка закрыты до %02d:00. Иди спать.".format(Store.nightEnd(this)),
+                14f,
+            )
+        )
+        content.addView(card)
+    }
+
+    private fun renderToday() {
+        val card = card()
+        card.addView(label("СЕГОДНЯ", 13f, Palette.MUTED, bold = true))
+        val targets = Store.targets(this).filter { it.enabled }
+        if (targets.isEmpty()) {
+            card.addView(label("Ни одно приложение не под контролем.", 14f, Palette.MUTED))
+        }
+        for (t in targets) {
+            card.addView(gap(10))
+            val row = hbox()
+            row.addView(label(t.name, 16f, bold = true))
+            row.addView(grow())
+            if (t.limitMin <= 0) {
+                row.addView(label("полный блок", 14f, Palette.RED))
+                card.addView(row)
+                continue
+            }
+            val usedMin = Store.usageMs(this, t.pkg) / 60_000L
+            val over = usedMin >= t.limitMin
+            row.addView(
+                label("$usedMin / ${t.limitMin} мин", 14f, if (over) Palette.RED else Palette.TEXT)
+            )
+            card.addView(row)
+            card.addView(
+                bar((usedMin * 100 / t.limitMin).toInt(), if (over) Palette.RED else Palette.GREEN)
+            )
+        }
+        content.addView(card)
+    }
+
+    private fun renderLockCard() {
+        val card = card()
+        card.addView(label("НАСТРОЙКИ", 13f, Palette.MUTED, bold = true))
+        card.addView(gap(4))
+        when (val s = Store.lockState(this)) {
+            is LockState.Locked -> {
+                card.addView(label("🔒 Заперты", 18f, bold = true))
+                card.addView(
+                    label(
+                        "Ужесточать правила можно всегда. Чтобы ослабить (поднять лимит, убрать " +
+                            "приложение, выключить защиту) — надо подождать 5 минут. За это время " +
+                            "импульс обычно проходит.",
+                        14f,
+                        Palette.MUTED,
+                    )
+                )
+                card.addView(button("Хочу изменить настройки", primary = false) {
+                    Store.requestUnlock(this)
+                    render()
+                })
+            }
+            is LockState.Waiting -> {
+                card.addView(label("⏳ Жди: " + Store.formatDuration(s.msLeft), 18f, bold = true))
+                card.addView(
+                    label("Точно оно тебе надо? Можно просто передумать.", 14f, Palette.MUTED)
+                )
+                card.addView(button("Передумал, оставить как есть") {
+                    Store.lockNow(this)
+                    render()
+                })
+            }
+            is LockState.Open -> {
+                card.addView(
+                    label("🔓 Открыты ещё " + Store.formatDuration(s.msLeft), 18f, Palette.GREEN, bold = true)
+                )
+                card.addView(button("Запереть сейчас") {
+                    Store.lockNow(this)
+                    render()
+                })
+            }
+        }
+        content.addView(card)
+    }
+
+    private fun renderTargets() {
+        val card = card()
+        card.addView(label("ПРИЛОЖЕНИЯ И ЛИМИТЫ В ДЕНЬ", 13f, Palette.MUTED, bold = true))
+        val steps = Store.LIMIT_STEPS
+        for (t in Store.targets(this)) {
+            card.addView(gap(12))
+            val top = hbox()
+            top.addView(label(t.name, 16f, if (t.enabled) Palette.TEXT else Palette.MUTED, bold = true))
+            top.addView(grow())
+            top.addView(toggle(t.enabled) { v ->
+                if (v) {
+                    Store.updateTarget(this, t.pkg) { it.copy(enabled = true) }
+                    render()
+                } else {
+                    loosen { Store.updateTarget(this, t.pkg) { it.copy(enabled = false) } }
+                }
+            })
+            card.addView(top)
+
+            val bottom = hbox()
+            bottom.addView(smallButton("−") {
+                // Lower limit = stricter, always allowed.
+                val next = steps.lastOrNull { it < t.limitMin } ?: 0
+                Store.updateTarget(this, t.pkg) { it.copy(limitMin = next) }
+                render()
+            })
+            bottom.addView(
+                label(
+                    if (t.limitMin <= 0) "полный блок" else "${t.limitMin} мин",
+                    15f,
+                    if (t.limitMin <= 0) Palette.RED else Palette.TEXT,
+                ).apply { setPadding(dp(14), 0, dp(14), 0) }
+            )
+            bottom.addView(smallButton("+") {
+                val next = steps.firstOrNull { it > t.limitMin } ?: t.limitMin
+                loosen { Store.updateTarget(this, t.pkg) { it.copy(limitMin = next) } }
+            })
+            bottom.addView(grow())
+            bottom.addView(label("убрать", 13f, Palette.MUTED).apply {
+                setPadding(dp(8), dp(8), 0, dp(8))
+                setOnClickListener {
+                    loosen { Store.saveTargets(this@MainActivity, Store.targets(this@MainActivity).filter { it.pkg != t.pkg }) }
+                }
+            })
+            card.addView(bottom)
+        }
+        card.addView(gap(6))
+        card.addView(button("+ Добавить приложение", primary = false) { pickApp() })
+        content.addView(card)
+    }
+
+    private fun pickApp() {
+        val existing = Store.targets(this).map { it.pkg }.toSet()
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = packageManager.queryIntentActivities(launcher, 0)
+            .map { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }
+            .filter { (pkg, _) -> pkg != packageName && pkg !in existing }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+        if (apps.isEmpty()) {
+            Toast.makeText(this, "Нечего добавить", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Что взять под контроль?")
+            .setItems(apps.map { it.second }.toTypedArray()) { _, i ->
+                val (pkg, name) = apps[i]
+                // Adding an app is stricter, so it is always allowed.
+                Store.saveTargets(this, Store.targets(this) + Target(pkg, name, 15, true))
+                render()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun renderExtras() {
+        val card = card()
+        card.addView(label("ЖЁСТКИЕ ПРАВИЛА", 13f, Palette.MUTED, bold = true))
+
+        fun switchRow(title: String, hint: String, value: Boolean, set: (Boolean) -> Unit) {
+            card.addView(gap(12))
+            val row = hbox()
+            row.addView(label(title, 16f, bold = true))
+            row.addView(grow())
+            row.addView(toggle(value) { v ->
+                if (v) {
+                    set(true)
+                    render()
+                } else {
+                    loosen { set(false) }
+                }
+            })
+            card.addView(row)
+            card.addView(label(hint, 13f, Palette.MUTED))
+        }
+
+        switchRow(
+            "Без YouTube Shorts",
+            "Выкидывает из Shorts, но обычные видео на YouTube смотреть можно.",
+            Store.blockShorts(this),
+        ) { Store.setBlockShorts(this, it) }
+
+        switchRow(
+            "Без Instagram Reels",
+            "Выкидывает из ленты Reels, остальной Instagram работает.",
+            Store.blockReels(this),
+        ) { Store.setBlockReels(this, it) }
+
+        val start = Store.nightStart(this)
+        val end = Store.nightEnd(this)
+        switchRow(
+            "Ночной режим",
+            "С %02d:00 до %02d:00 все приложения из списка закрыты полностью.".format(start, end),
+            Store.nightEnabled(this),
+        ) { Store.setNightEnabled(this, it) }
+
+        fun hourRow(title: String, value: Int, set: (Int) -> Unit) {
+            card.addView(gap(8))
+            val row = hbox()
+            row.addView(label(title, 14f, Palette.MUTED))
+            row.addView(grow())
+            row.addView(smallButton("−") { loosen { set((value + 23) % 24) } })
+            row.addView(label("%02d:00".format(value), 15f).apply { setPadding(dp(12), 0, dp(12), 0) })
+            row.addView(smallButton("+") { loosen { set((value + 1) % 24) } })
+            card.addView(row)
+        }
+        hourRow("Начало ночи", start) { Store.setNightHours(this, it, end) }
+        hourRow("Конец ночи", end) { Store.setNightHours(this, start, it) }
+
+        content.addView(card)
+    }
+
+    private fun renderBattery() {
+        val power = getSystemService(PowerManager::class.java) ?: return
+        if (power.isIgnoringBatteryOptimizations(packageName)) return
+        val card = card()
+        card.addView(label("ЧТОБЫ СИСТЕМА НЕ УБИВАЛА БЛОКИРОВЩИК", 13f, Palette.MUTED, bold = true))
+        card.addView(
+            label(
+                "Некоторые телефоны (Xiaomi, Huawei, Samsung) выключают фоновые приложения ради батареи.",
+                14f,
+            )
+        )
+        card.addView(button("Разрешить работу в фоне", primary = false) {
+            try {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:$packageName"),
+                    )
+                )
+            } catch (e: Exception) {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }
+        })
+        content.addView(card)
+    }
+}

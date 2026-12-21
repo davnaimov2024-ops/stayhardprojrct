@@ -34,6 +34,13 @@ class BlockerService : AccessibilityService() {
             "$YOUTUBE:id/reel_player_page_container",
             "$YOUTUBE:id/reel_watch_player",
         )
+        // Search apps that are not browsers but take typed queries.
+        private val SEARCH_APPS = setOf(
+            "com.google.android.googlequicksearchbox",
+            "ru.yandex.searchplugin",
+            "com.yandex.searchapp",
+        )
+
         private val BAR_HINTS = listOf("url", "address", "omnibar", "location", "search")
 
         private val REELS_IDS = listOf(
@@ -79,8 +86,24 @@ class BlockerService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // React instantly when a window opens instead of waiting for the tick.
-        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) safeCheck(0L)
+        when (event?.eventType) {
+            // React instantly when a window opens instead of waiting for the tick.
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> safeCheck(0L)
+            // Catch an adult search while it is being typed, before it is sent.
+            AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> try {
+                checkTyped(event)
+            } catch (e: Exception) {
+                // Never let one bad event kill the service.
+            }
+        }
+    }
+
+    private fun checkTyped(event: AccessibilityEvent) {
+        if (!Store.protection(this) || !Store.adultFilter(this)) return
+        val pkg = event.packageName?.toString() ?: return
+        if (pkg !in searchPackages()) return
+        val typed = event.text.joinToString(" ")
+        if (AdultFilter.matches(typed)) blockAdult(pkg)
     }
 
     override fun onInterrupt() {}
@@ -109,7 +132,7 @@ class BlockerService : AccessibilityService() {
         val pkg = root.packageName?.toString() ?: return
         if (pkg == packageName) return
 
-        if (Store.adultFilter(this) && pkg in browserPackages() && showsAdult(root)) {
+        if (Store.adultFilter(this) && pkg in searchPackages() && showsAdult(root)) {
             blockAdult(pkg)
             return
         }
@@ -150,6 +173,9 @@ class BlockerService : AccessibilityService() {
         Toast.makeText(this, "$what заблокированы. STAY HARD.", Toast.LENGTH_SHORT).show()
     }
 
+    /** Browsers plus search apps, the places where an adult search can start. */
+    private fun searchPackages(): Set<String> = browserPackages() + SEARCH_APPS
+
     /** Every installed app that opens ordinary web links, refreshed every 10 minutes. */
     private fun browserPackages(): Set<String> {
         val now = SystemClock.elapsedRealtime()
@@ -173,7 +199,7 @@ class BlockerService : AccessibilityService() {
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(root)
         var seen = 0
-        while (queue.isNotEmpty() && seen < 500) {
+        while (queue.isNotEmpty() && seen < 800) {
             val node = queue.removeFirst()
             seen++
             val id = node.viewIdResourceName?.lowercase() ?: ""
@@ -182,6 +208,11 @@ class BlockerService : AccessibilityService() {
             if (isBar) {
                 val text = node.text?.toString()
                 if (text != null && AdultFilter.matches(text)) return true
+            }
+            // A web page exposes its <title> here; for a search it holds the query.
+            if (cls.contains("WebView")) {
+                val title = (node.text ?: node.contentDescription)?.toString()
+                if (title != null && AdultFilter.matches(title)) return true
             }
             for (i in 0 until node.childCount) node.getChild(i)?.let { queue.add(it) }
         }

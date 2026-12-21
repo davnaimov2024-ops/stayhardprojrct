@@ -110,21 +110,21 @@ class MainActivity : Activity() {
             card.addView(
                 label(
                     "Без этого шага приложение ничего не блокирует.\n\n" +
-                        "1. Нажми «Разрешить ограниченные настройки». Откроется «О приложении» — " +
-                        "там нажми ⋮ в правом верхнем углу → «Разрешить ограниченные настройки». " +
-                        "(Если такого пункта нет — просто вернись, на твоём телефоне он не нужен.)\n" +
-                        "2. Нажми «Включить блокировщик» → «Установленные приложения» → " +
-                        "«Stay HARD — блокировщик» → включи.",
+                        "1. Нажми «Включить блокировщик» → «Скачанные приложения» → " +
+                        "«Stay HARD — блокировщик» → включи.\n" +
+                        "2. Если Android пишет «Ограниченная настройка» — нажми кнопку ниже, " +
+                        "в «О приложении» нажми ⋮ вверху справа → «Разрешить ограниченные " +
+                        "настройки», и снова сделай шаг 1.",
                     14f,
                 )
             )
-            card.addView(button("1. Разрешить ограниченные настройки", primary = false) {
+            card.addView(button("1. Включить блокировщик") {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            })
+            card.addView(button("2. Разрешить ограниченные настройки", primary = false) {
                 startActivity(
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
                 )
-            })
-            card.addView(button("2. Включить блокировщик") {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             })
         } else {
             val row = hbox().apply { setPadding(0, dp(8), 0, 0) }

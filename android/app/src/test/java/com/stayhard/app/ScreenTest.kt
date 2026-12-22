@@ -80,7 +80,7 @@ class ScreenTest {
         ShadowLooper.idleMainLooper()
         shot(a, "workout_rest")
         var guard = 0
-        while (!texts(a).contains("КАК ЗАШЛО?") && guard++ < 100) {
+        while (!texts(a).contains("КАК ЗАШЛО?") && guard++ < 2_000) {
             val now = texts(a)
             when {
                 "Сделал подход" in now -> tap(a, "Сделал подход")

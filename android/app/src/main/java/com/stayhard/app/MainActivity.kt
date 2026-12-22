@@ -25,6 +25,11 @@ class MainActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var content: LinearLayout
 
+    // Chosen once per visit: the screen redraws every few seconds.
+    private var idleLine = ""
+    private var unlockLine = ""
+    private var praiseLine: String? = null
+
     private val refresher = object : Runnable {
         override fun run() {
             render()
@@ -48,6 +53,9 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        idleLine = Coach.idle()
+        unlockLine = Coach.unlocking()
+        praiseLine = null
         handler.post(refresher)
     }
 
@@ -76,6 +84,7 @@ class MainActivity : Activity() {
         content.addView(label("Блокировщик залипания", 15f, Palette.MUTED))
         content.addView(gap(20))
 
+        renderCoach()
         renderServiceCard()
         if (Store.isNight(this) && Store.protection(this)) renderNightBanner()
         renderToday()
@@ -93,6 +102,27 @@ class MainActivity : Activity() {
                 Palette.MUTED,
             )
         )
+    }
+
+    private fun renderCoach() {
+        val waiting = Store.lockState(this) is LockState.Waiting
+        val praise = praiseLine
+        val (image, text) = when {
+            waiting -> R.drawable.coach_roast to unlockLine
+            praise != null -> R.drawable.coach_praise to praise
+            else -> R.drawable.coach_normal to idleLine
+        }
+        val card = card(if (waiting) Palette.RED else Palette.BORDER)
+        val row = hbox()
+        row.addView(coachImage(image, 96))
+        row.addView(
+            label(text, 17f, if (waiting) Palette.RED else Palette.TEXT, bold = true).apply {
+                setPadding(dp(14), 0, 0, 0)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+        )
+        card.addView(row)
+        content.addView(card)
     }
 
     private fun renderServiceCard() {
@@ -206,6 +236,8 @@ class MainActivity : Activity() {
                 )
                 card.addView(button("Хочу изменить настройки", primary = false) {
                     Store.requestUnlock(this)
+                    unlockLine = Coach.unlocking()
+                    praiseLine = null
                     render()
                 })
             }
@@ -216,6 +248,7 @@ class MainActivity : Activity() {
                 )
                 card.addView(button("Передумал, оставить как есть") {
                     Store.lockNow(this)
+                    praiseLine = Coach.praise()
                     render()
                 })
             }
@@ -225,6 +258,7 @@ class MainActivity : Activity() {
                 )
                 card.addView(button("Запереть сейчас") {
                     Store.lockNow(this)
+                    praiseLine = Coach.praise()
                     render()
                 })
             }

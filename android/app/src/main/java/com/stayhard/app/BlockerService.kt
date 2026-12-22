@@ -170,7 +170,7 @@ class BlockerService : AccessibilityService() {
         if (now - lastBackAt < 1_200L) return
         lastBackAt = now
         performGlobalAction(GLOBAL_ACTION_BACK)
-        Toast.makeText(this, "$what заблокированы. STAY HARD.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, Coach.shorts(what), Toast.LENGTH_SHORT).show()
     }
 
     /** Browsers plus search apps, the places where an adult search can start. */

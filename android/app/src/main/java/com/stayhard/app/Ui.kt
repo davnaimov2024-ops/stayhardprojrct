@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Switch
@@ -111,6 +112,13 @@ fun Context.bar(progress: Int, color: Int): ProgressBar =
             dp(6),
         ).apply { topMargin = dp(6) }
     }
+
+fun Context.coachImage(res: Int, sizeDp: Int): ImageView = ImageView(this).apply {
+    setImageResource(res)
+    scaleType = ImageView.ScaleType.FIT_CENTER
+    contentDescription = "Железный тренер"
+    layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
+}
 
 /** A horizontal spacer that pushes the following views to the right. */
 fun Context.grow(): View = View(this).apply {

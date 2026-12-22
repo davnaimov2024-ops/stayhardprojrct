@@ -1,13 +1,17 @@
 package com.stayhard.app
 
+import android.animation.ObjectAnimator
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
-import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 /** The full-screen wall shown after the blocker throws you out of an app. */
@@ -63,41 +67,50 @@ class BlockActivity : Activity() {
 
     private fun render() {
         val name = intent.getStringExtra(EXTRA_NAME) ?: "это приложение"
-        val (headline, body) = when (reason()) {
-            REASON_NIGHT -> "НОЧЬ.\nСПАТЬ." to
-                "Ночью $name закрыт. Шортсы до утра — это минус завтрашний день. Положи телефон."
-            REASON_ADULT -> "СТОП.\nТЫ СИЛЬНЕЕ." to
-                "Это триггер, а не потребность. Он пройдёт за 10–15 минут, если не кормить его.\n\n" +
-                "Прямо сейчас: встань, выйди из комнаты, умойся холодной водой или сделай 20 отжиманий."
-            REASON_FULL -> "ЗАКРЫТО.\nSTAY HARD." to
-                "$name у тебя в полном бане. Ты сам так решил, когда был в ясной голове."
-            else -> "TIME IS UP.\nSTAY HARD." to
-                "Дневной лимит на $name исчерпан. Тебя выкинули. Иди сделай что-то, что реально имеет значение."
-        }
+        val line = Coach.forBlock(reason(), name)
 
         val root = vbox().apply {
             setBackgroundColor(Palette.BG)
             gravity = Gravity.CENTER
-            setPadding(dp(28), dp(48), dp(28), dp(48))
+            setPadding(dp(24), dp(32), dp(24), dp(32))
         }
-        root.addView(label(headline, 44f, Palette.RED, bold = true).apply { gravity = Gravity.CENTER })
-        root.addView(gap(20))
-        root.addView(label(body, 17f, Palette.TEXT).apply { gravity = Gravity.CENTER })
-        root.addView(gap(28))
+        val coach = coachImage(R.drawable.coach_roast, 260)
+        root.addView(coach)
+        root.addView(gap(16))
+        root.addView(label(line.headline, 36f, Palette.RED, bold = true).apply { gravity = Gravity.CENTER })
+        root.addView(gap(14))
+        root.addView(label(line.body, 18f, Palette.TEXT, bold = true).apply { gravity = Gravity.CENTER })
+        root.addView(gap(18))
         countdown = label("", 15f, Palette.MUTED).apply { gravity = Gravity.CENTER }
         root.addView(countdown)
-        root.addView(gap(36))
+        root.addView(gap(20))
         root.addView(button("Я пошёл делать дело") { goHome() })
         root.addView(button("Открыть Stay HARD", primary = false) {
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             finish()
         })
-        root.layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.MATCH_PARENT,
-        )
-        setContentView(root)
+        // Scrolls on small screens so the buttons are always reachable.
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(Palette.BG)
+            isFillViewport = true
+            addView(root)
+        })
         updateCountdown()
+        rage(coach)
+    }
+
+    /** The coach shakes and the phone buzzes with him. */
+    private fun rage(coach: View) {
+        val d = dp(10).toFloat()
+        ObjectAnimator.ofFloat(coach, View.TRANSLATION_X, 0f, -d, d, -d, d, -d, d, 0f)
+            .setDuration(600L)
+            .start()
+        try {
+            getSystemService(Vibrator::class.java)
+                ?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 120, 70, 120, 70, 260), -1))
+        } catch (e: Exception) {
+            // The wall matters more than the buzz.
+        }
     }
 
     private fun updateCountdown() {

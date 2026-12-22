@@ -49,6 +49,9 @@ object WorkoutStore {
         return if (saved.size == size) saved.toIntArray() else IntArray(size)
     }
 
+    /** At least one set is ticked off today. */
+    fun startedToday(c: Context): Boolean = ticks(c, current(c).exercises.size).sum() > 0
+
     fun saveTicks(c: Context, ticks: IntArray) =
         prefs(c).edit().putString("ticks", Store.today() + "|" + ticks.joinToString(",")).apply()
 

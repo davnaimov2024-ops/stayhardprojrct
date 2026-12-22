@@ -26,7 +26,8 @@ object Reminder {
             WorkoutStore.days(c), WorkoutStore.hour(c), WorkoutStore.doneToday(c),
             System.currentTimeMillis(),
         ) ?: return
-        if (!allowed(c)) return
+        // No shouting at someone who is already training.
+        if (WorkoutStore.startedToday(c) || !allowed(c)) return
         if (WorkoutStore.claimNag(c, nag)) show(c, nag)
     }
 

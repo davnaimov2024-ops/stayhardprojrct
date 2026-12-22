@@ -76,7 +76,9 @@ class ScreenTest {
         val a = Robolectric.buildActivity(WorkoutActivity::class.java).setup().get()
         shot(a, "workout_set")
         val sets = WorkoutStore.current(app).totalSets
+        assertFalse(WorkoutStore.startedToday(app))
         tap(a, "Сделал подход")
+        assertTrue(WorkoutStore.startedToday(app))
         ShadowLooper.idleMainLooper()
         shot(a, "workout_rest")
         var guard = 0

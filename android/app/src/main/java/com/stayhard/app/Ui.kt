@@ -113,6 +113,22 @@ fun Context.bar(progress: Int, color: Int): ProgressBar =
         ).apply { topMargin = dp(6) }
     }
 
+/** One day of the week; the seven of them share the row equally. */
+fun Context.dayChip(text: String, on: Boolean, onClick: () -> Unit): TextView =
+    label(text, 14f, if (on) Palette.BG else Palette.MUTED, bold = true).apply {
+        gravity = Gravity.CENTER
+        background = GradientDrawable().apply {
+            setColor(if (on) Palette.RED else Palette.BG)
+            cornerRadius = dp(4).toFloat()
+            setStroke(dp(1), if (on) Palette.RED else Palette.BORDER)
+        }
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+            marginStart = dp(2)
+            marginEnd = dp(2)
+        }
+    }
+
 fun Context.coachImage(res: Int, sizeDp: Int): ImageView = ImageView(this).apply {
     setImageResource(res)
     scaleType = ImageView.ScaleType.FIT_CENTER

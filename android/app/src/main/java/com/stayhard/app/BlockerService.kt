@@ -63,6 +63,7 @@ class BlockerService : AccessibilityService() {
     private var browsersAt = 0L
     private var lastAdultAt = 0L
     private var lastTick = 0L
+    private var lastReminderAt = 0L
     private var lastBlockAt = 0L
     private var lastBackAt = 0L
 
@@ -73,6 +74,14 @@ class BlockerService : AccessibilityService() {
             val dt = if (lastTick == 0L) 0L else (now - lastTick).coerceIn(0L, 3_000L)
             lastTick = now
             safeCheck(dt)
+            if (now - lastReminderAt >= 60_000L) {
+                lastReminderAt = now
+                try {
+                    Reminder.check(this@BlockerService)
+                } catch (e: Exception) {
+                    // Reminders must never stop the blocker.
+                }
+            }
             handler.postDelayed(this, 1_000L)
         }
     }

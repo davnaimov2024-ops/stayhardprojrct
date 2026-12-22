@@ -98,7 +98,7 @@ object Store {
 
     // ---- usage, counted per calendar day ----
 
-    private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
     private fun rollDay(p: SharedPreferences) {
         val day = today()

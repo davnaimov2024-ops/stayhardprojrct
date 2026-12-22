@@ -40,10 +40,12 @@ jobs:
         working-directory: android
         env:
           STAYHARD_KEYSTORE_PASSWORD: ${{ secrets.STAYHARD_KEYSTORE_PASSWORD }}
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle testReleaseUnitTest assembleRelease --no-daemon --stacktrace
 
       - name: Collect APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk StayHard.apk
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk StayHard.apk
+          (cd android/app/build/screens && zip -q "$GITHUB_WORKSPACE/screens.zip" *.png)
 
       - uses: actions/upload-artifact@v4
         with:
@@ -57,7 +59,9 @@ jobs:
           name: "Stay HARD APK #${{ github.run_number }}"
           target_commitish: ${{ github.sha }}
           make_latest: true
-          files: StayHard.apk
+          files: |
+            StayHard.apk
+            screens.zip
           body: |
             Скачай StayHard.apk на Android-телефон и установи.
             Ветка: ${{ github.ref_name }}, коммит ${{ github.sha }}.

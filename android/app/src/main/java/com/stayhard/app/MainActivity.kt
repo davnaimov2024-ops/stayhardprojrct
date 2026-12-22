@@ -1,11 +1,13 @@
 package com.stayhard.app
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,6 +16,7 @@ import android.provider.Settings
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
+import java.util.Calendar
 
 /**
  * Control panel. Anything that makes the rules stricter works at once;
@@ -56,6 +59,7 @@ class MainActivity : Activity() {
         idleLine = Coach.idle()
         unlockLine = Coach.unlocking()
         praiseLine = null
+        Reminder.schedule(this)
         handler.post(refresher)
     }
 
@@ -87,6 +91,7 @@ class MainActivity : Activity() {
         renderCoach()
         renderServiceCard()
         if (Store.isNight(this) && Store.protection(this)) renderNightBanner()
+        renderWorkout()
         renderToday()
         renderLockCard()
         renderTargets()
@@ -186,6 +191,92 @@ class MainActivity : Activity() {
             )
         )
         content.addView(card)
+    }
+
+    private fun renderWorkout() {
+        val done = WorkoutStore.doneToday(this)
+        val days = WorkoutStore.days(this)
+        val today = Program.isTrainingDay(days, System.currentTimeMillis())
+        val workout = WorkoutStore.current(this)
+        val card = card(if (today && !done) Palette.RED else Palette.BORDER)
+
+        val top = hbox()
+        top.addView(label("ТРЕНИРОВКИ", 13f, Palette.MUTED, bold = true))
+        top.addView(grow())
+        top.addView(label("сделано: ${WorkoutStore.total(this)}", 13f, Palette.MUTED))
+        card.addView(top)
+        card.addView(gap(6))
+
+        when {
+            done -> card.addView(label("Сегодня сделано. Красава!", 18f, Palette.GREEN, bold = true))
+            today -> {
+                card.addView(label("Сегодня: ${workout.title.lowercase()}", 18f, bold = true))
+                card.addView(button("Погнали!") { openWorkout() })
+            }
+            else -> {
+                card.addView(label("Сегодня отдых", 18f, bold = true))
+                card.addView(label("Следующая: ${workout.title.lowercase()}", 14f, Palette.MUTED))
+                card.addView(button("Всё равно потренироваться", primary = false) { openWorkout() })
+            }
+        }
+
+        card.addView(gap(14))
+        card.addView(label("Дни (лучше через день)", 14f, Palette.MUTED))
+        card.addView(gap(6))
+        val week = hbox()
+        val names = listOf(
+            Calendar.MONDAY to "Пн", Calendar.TUESDAY to "Вт", Calendar.WEDNESDAY to "Ср",
+            Calendar.THURSDAY to "Чт", Calendar.FRIDAY to "Пт", Calendar.SATURDAY to "Сб",
+            Calendar.SUNDAY to "Вс",
+        )
+        for ((day, name) in names) {
+            week.addView(dayChip(name, day in days) {
+                WorkoutStore.toggleDay(this, day)
+                Reminder.schedule(this)
+                render()
+            })
+        }
+        card.addView(week)
+
+        card.addView(gap(10))
+        val hour = WorkoutStore.hour(this)
+        fun setHour(h: Int) {
+            WorkoutStore.setHour(this, h)
+            Reminder.schedule(this)
+            render()
+        }
+        val time = hbox()
+        time.addView(label("Напомнить в", 15f))
+        time.addView(grow())
+        time.addView(smallButton("−") { setHour(hour - 1) })
+        time.addView(label("%02d:00".format(hour), 15f).apply { setPadding(dp(12), 0, dp(12), 0) })
+        time.addView(smallButton("+") { setHour(hour + 1) })
+        card.addView(time)
+
+        if (Reminder.allowed(this)) {
+            card.addView(label("Не начнёшь — напомню ещё через 30 и 60 минут.", 13f, Palette.MUTED))
+            card.addView(button("Проверить уведомление", primary = false) { Reminder.show(this, 0) })
+        } else {
+            card.addView(gap(6))
+            card.addView(label("Уведомления выключены, напомнить не смогу.", 14f, Palette.RED))
+            card.addView(button("Включить уведомления") { enableNotifications() })
+        }
+        content.addView(card)
+    }
+
+    private fun openWorkout() = startActivity(Intent(this, WorkoutActivity::class.java))
+
+    /** The system dialog appears only on the first ask; after that, open settings. */
+    private fun enableNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 && !WorkoutStore.askedPermission(this)) {
+            WorkoutStore.markAskedPermission(this)
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        } else {
+            startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            )
+        }
     }
 
     private fun renderToday() {

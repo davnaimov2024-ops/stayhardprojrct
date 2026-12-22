@@ -68,6 +68,22 @@ object Coach {
         "Респект! Держи строй!",
     )
 
+    /** One list per reminder: each next one is angrier. */
+    private val NAGS = listOf(
+        listOf(
+            Line("ПОДЪЁМ! ВРЕМЯ ТРЕНИРОВКИ!", "15 минут, и ты красавчик."),
+            Line("КТО БУДЕТ ТАЩИТЬ ЛОДКИ?!", "Телефон в сторону, упал-отжался!"),
+        ),
+        listOf(
+            Line("НУ И ГДЕ ТЫ, БЛЯДЬ?!", "Полчаса прошло! Лень орёт громче меня? Заткни её!"),
+            Line("Я ВСЁ ЕЩЁ ЖДУ!", "Хватит договариваться с диваном, он ни хрена не даст!"),
+        ),
+        listOf(
+            Line("ПОСЛЕДНИЙ ШАНС, МАТЬ ТВОЮ!", "Сделай хотя бы один подход. Один! Дальше само пойдёт."),
+            Line("ОДИН ПОДХОД, СУКА! ОДИН!", "Лень сдохнет после первых десяти повторов. Начинай!"),
+        ),
+    )
+
     private val lastPick = HashMap<List<*>, Int>()
 
     /** Random, but never the same line twice in a row. */
@@ -94,6 +110,7 @@ object Coach {
     }
 
     fun shorts(what: String): String = pick(SHORTS).replace("%s", what)
+    fun nag(number: Int): Line = pick(NAGS[number.coerceIn(NAGS.indices)])
     fun idle(): String = pick(IDLE)
     fun unlocking(): String = pick(UNLOCKING)
     fun praise(): String = pick(PRAISE)
